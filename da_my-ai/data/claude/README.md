@@ -105,6 +105,21 @@ Grants follow the same rule. `render-mcp.mjs` derives the container's
 restating them in `settings.json`, because a grant list that can disagree with
 the server list will.
 
+## Repo `.mcp.json`: the router only (#2110)
+
+Every repo's committed `.mcp.json` registers ONE server, the fleet MCP router
+`cloudy-all-mcp` (`mcp-policy.json` `.router`, rendered last by
+`engine/deploy-dotfiles.sh`, shipped by `deploy-all.sh` as a mirror path). Its
+tools/list is fixed and under 2 KB: `search_tools`, `describe_tool`,
+`call_tool`, `list_servers`. Every backend (cloudy-c3-mcp and its aliases, mail,
+drive, vault, cgc pub/pvt, android, Workspace, personal Gmail, services) is
+reached through it, by catalogue name or as `<server>/<tool>`, and is listed in
+`settings.project.json` `deniedMcpServers` so no other config loads it directly.
+Every agent definition lists `mcp__cloudy-all-mcp` and nothing else (guard.sh,
+test-claude-sot.sh with mutants). The catalogue and its docs live in
+cloudy-u-containers `infra-api_cloudy-all-mcp` (`src/catalogue`, `TOOLS.md`).
+The user-level client lists below (desktop, termux, container) are unchanged.
+
 ## Retired MCP servers
 
 `da_dtk/products/mcp-dtk` and `products/mcp-unix-api` are not used any more.

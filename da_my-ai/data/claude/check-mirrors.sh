@@ -34,9 +34,15 @@ for r in "${repos[@]}"; do
     cmp -s "$SOT/$a" "$r/$b" || bad "$r" "$b differs from SoT $a"
   done
   # .mcp.json must hold EVERY fleet server (default + opt-in tiers) and no secret value.
+  # #2110: with .router.only the .mcp.json must hold the router and nothing else.
+  if [ "$(jq -r '.router.only // false' "$SOT/mcp-policy.json")" = true ]; then
+    [ "$(jq -c '.mcpServers|keys' "$r/.mcp.json" 2>/dev/null)" = "$(jq -c '[.router.server]' "$SOT/mcp-policy.json")" ] || bad "$r" ".mcp.json is not router-only ($(jq -c '.mcpServers|keys' "$r/.mcp.json" 2>/dev/null))"
+    want=""
+  else
   want=$(jq -r '(.tiers.default + .tiers["opt-in"])|sort|.[]' "$SOT/mcp-policy.json")
+  fi
   have=$(jq -r '.mcpServers|keys|sort|.[]' "$r/.mcp.json" 2>/dev/null)
-  miss=$(comm -23 <(echo "$want") <(echo "$have") | tr '\n' ' ')
+  miss=$([ -n "$want" ] && comm -23 <(echo "$want") <(echo "$have") | tr '\n' ' ')
   [ -z "$miss" ] || bad "$r" ".mcp.json lacks fleet servers: $miss"
   cmp -s "$r/.mcp.json" "$r/_dotfiles/apps/dist/dotfiles/root/mcp.json" || bad "$r" ".mcp.json != _dotfiles/.../root/mcp.json"
   grep -Eq 'Bearer [A-Za-z0-9_-]{20,}|eyJ[A-Za-z0-9_-]{20,}' "$r/.mcp.json" && bad "$r" ".mcp.json holds a literal secret"

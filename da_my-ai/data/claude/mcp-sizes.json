@@ -39,8 +39,9 @@
       "tokens": 352
     },
     "cloudy-all-mcp": {
-      "tools": 3,
-      "tokens": 450
+      "tools": 4,
+      "tokens": 273,
+      "_measured": "2026-12-14 #2110 router surface: 1090 B serialized tools/list / 4 (guarded under 2048 B in cloudy-u-containers test-mcp-catalogue.mjs)"
     },
     "cloudy-android-mcp": {
       "tools": 2,

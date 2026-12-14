@@ -418,7 +418,10 @@ fi
 # extras and the mesh-direct endpoint included). What must never happen is a
 # derived server going missing or pointing somewhere else.
 DERIVE="$REPO/../cloudy-t-infra/1_cloud-configs/dist/mcp.project.json"
-if [ -f "$DERIVE" ]; then
+ROUTER_ONLY=$(jq -r '.router.only // false' "$SOT/mcp-policy.json")
+if [ "$ROUTER_ONLY" = true ]; then
+  echo "skip — router only (#2110): repos ship the router, not the derived set (checked below)"
+elif [ -f "$DERIVE" ]; then
   behind=""; nrepo=0
   for f in "$GITBASE"/*/.mcp.json; do
     [ -f "$f" ] || continue
@@ -560,7 +563,7 @@ if [ -f "$SIZES" ] && jq -e '.tiers' "$POL" >/dev/null 2>&1; then
       "$(jq -r --argjson t "$(printf '%s\n' $TIERED | jq -R . | jq -s .)" '[.mcpServers | keys[] | select(endswith("-mesh") | not) | select(. as $n | $t | index($n) | not)] | join(",")' "$DIST_ALL")" ""
   fi
   PROJ="$REPO/../cloudy-t-infra/1_cloud-configs/dist/mcp.project.json"
-  if [ -f "$PROJ" ]; then
+  if [ -f "$PROJ" ] && [ "$(jq -r '.router.only // false' "$POL")" != true ]; then
     # Rebrand #1450: until cloudy-t-infra's derive emits the new names, its project
   # .mcp.json still carries the OLD default names; an alias of a default server
   # (mcp-policy.json renames.aliases) counts as that server.
@@ -583,6 +586,49 @@ if [ -f "$SIZES" ] && jq -e '.tiers' "$POL" >/dev/null 2>&1; then
 else
   check "MCP tiers and mcp-sizes.json are declared" no yes
 fi
+
+# ── #2110 router only: agents and repos load ONLY the fleet MCP router ───────
+# router_problems <policy> <settings> <agents dir> <.mcp.json...>: prints one line per violation.
+router_problems() {
+  local pol="$1" set="$2" ag="$3"; shift 3
+  local r; r=$(jq -r '.router.server' "$pol")
+  [ "$(jq -r '.router.only' "$pol")" = true ] || echo "policy: router.only is not true"
+  [ "$(jq -c '.tiers.default' "$pol")" = "[\"$r\"]" ] || echo "policy: default tier is not [$r]"
+  for b in $(jq -r '.router.backends[]' "$pol"); do
+    jq -e --arg b "$b" '.deniedMcpServers | map(.serverName) | index($b)' "$set" >/dev/null || echo "settings: backend $b not in deniedMcpServers"
+  done
+  jq -e --arg r "$r" '.deniedMcpServers | map(.serverName) | index($r) | not' "$set" >/dev/null || echo "settings: the router $r is denied"
+  for a in "$ag"/*.md; do
+    case "$a" in */README.md) continue;; esac
+    x=$(grep '^tools:' "$a" | grep -o 'mcp__[A-Za-z0-9_-]*' | grep -vx "mcp__$r")
+    [ -z "$x" ] || echo "agent $(basename "$a"): non-router MCP $x"
+    grep -q "^tools:.*mcp__$r" "$a" || echo "agent $(basename "$a"): does not load the router"
+    grep -q 'search_tools' "$a" || echo "agent $(basename "$a"): lacks the router search line"
+  done
+  for f in "$@"; do
+    [ -f "$f" ] || continue
+    [ "$(jq -c '.mcpServers|keys' "$f" 2>/dev/null)" = "[\"$r\"]" ] || echo "mcp: $f is not router-only: $(jq -c '.mcpServers|keys' "$f" 2>/dev/null)"
+  done
+}
+MCPS=("$REPO/.mcp.json")   # this repo + every mirror repo with a clone beside it (mirror-repos.txt)
+while read -r name alias _; do f="$GITBASE/${alias:-${name##*/}}/.mcp.json"; [ -f "$f" ] && [ "$f" != "$REPO/.mcp.json" ] && MCPS+=("$f"); done < <(grep -vE '^\s*(#|$)' "$SOT/mirror-repos.txt")
+real=$(router_problems "$SOT/mcp-policy.json" "$SOT/settings.project.json" "$SOT/agents" "${MCPS[@]}")
+check "router only: policy, deny list, every agent definition and every repo .mcp.json (${#MCPS[@]} files)" "$(printf '%s' "$real" | grep -c .)" 0
+[ -n "$real" ] && printf '%s\n' "$real" | head -20 | sed 's/^/     /'
+RW=$(mktemp -d); cp -r "$SOT/agents" "$RW/agents"; cp "$SOT/mcp-policy.json" "$SOT/settings.project.json" "$RW/"
+jq '.mcpServers["cloudy-all-mcp"]={type:"http",url:"x"}' <<<'{"mcpServers":{}}' > "$RW/ok.mcp.json"
+rmut() { # <label> <setup command run in $RW>
+  rm -rf "$RW/m"; mkdir -p "$RW/m"; cp -r "$RW/agents" "$RW/mcp-policy.json" "$RW/settings.project.json" "$RW/ok.mcp.json" "$RW/m/"
+  ( cd "$RW/m" && eval "$2" )
+  check "router-only mutant '$1' is caught" \
+    "$(router_problems "$RW/m/mcp-policy.json" "$RW/m/settings.project.json" "$RW/m/agents" "$RW/m/ok.mcp.json" | grep -c . | awk '{print ($1>0)?"caught":"missed"}')" caught
+}
+rmut "a backend added to a repo .mcp.json" 'jq ".mcpServers[\"cloud-infra-mcp\"]={type:\"http\",url:\"y\"}" ok.mcp.json > t && mv t ok.mcp.json'
+rmut "a backend dropped from deniedMcpServers" 'jq ".deniedMcpServers |= map(select(.serverName != \"cloudy-c3-mcp\"))" settings.project.json > t && mv t settings.project.json'
+rmut "a lean agent loads a backend MCP" 'sed -i "s/^tools: \(.*\)$/tools: \1, mcp__cloud-infra-mcp/" agents/explore.md'
+rmut "a lean agent loses the search line" 'sed -i "/search_tools/d" agents/build.md'
+rmut "router.only switched off" 'jq ".router.only=false" mcp-policy.json > t && mv t mcp-policy.json'
+rm -rf "$RW"
 
 # ── Agents Memory framework (#2098): the schema, the am tool, its hooks, its byte copies ──
 AMD="$SOT/agents-memory"
