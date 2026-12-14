@@ -3,13 +3,12 @@
 # is only for a local clone that keeps an older folder name.
 # A repo with no _dotfiles/apps/src gets the minimal skeleton from bootstrap/ on its first run.
 # HELD (not listed, with the reason):
-#   cloudy-t-infra: a push that touches _dotfiles/apps/src/** starts gen-configs, and its
-#     completion starts the home-manager ship for every VM whose build inputs changed, hub
-#     included. Held while the hub is down and no hub deploy is authorised; add the line once
-#     the hub is healthy and a fleet home-manager ship is wanted.
 #   diegonmarcos (GitHub profile repo), diegonmarcos.github.io (Pages site): public web-facing,
 #     the push was refused by the session permission check.
 # Archived z-archived_* repos are out of scope.
+# 2026-12-14 (decision 39): cloudy-t-infra is listed again; the hold is lifted with the hub
+#   healthy and a fleet home-manager ship approved. A push that touches _dotfiles/apps/src/**
+#   there starts gen-configs and then the home-manager ship of every VM whose inputs changed.
 cloudy-___
 cloudy-u-android
 cloudy_db_assets-cdn
@@ -21,6 +20,7 @@ cloudy-u-containers_cgc
 cloudy-u-desktop
 cloudy-u-linux cloud-u-linux
 cloudy-u-containers
+cloudy-t-infra
 cloudy-h-webapps-mob
 cloudy-h-webapps-desk
 cloud-me-___

@@ -23,7 +23,8 @@ for r in "${repos[@]}"; do
   for pair in "agents:.claude/agents:-" "cloud-marketplace/c3-infra/skills/c3-infra:.claude/skills/c3-infra:-" \
               "cloud-marketplace/c3-infra/hooks:.claude/hooks/c3:hooks.json" \
               "agents:_dotfiles/apps/src/claude/agents:-" "cloud-marketplace/c3-infra/skills/c3-infra:_dotfiles/apps/src/claude/skills/c3-infra:-" \
-              "cloud-marketplace/c3-infra/hooks:_dotfiles/apps/src/claude/hooks/c3:hooks.json"; do
+              "cloud-marketplace/c3-infra/hooks:_dotfiles/apps/src/claude/hooks/c3:hooks.json" \
+              "agents-memory:.claude/agents-memory:-" "agents-memory:_dotfiles/apps/src/claude/agents-memory:-"; do
     IFS=: read -r a b x <<<"$pair"
     same_tree "$SOT/$a" "$r/$b" "$x" || bad "$r" "$b differs from SoT $a"
   done

@@ -1,7 +1,7 @@
 {
   "name": "memory-system-cloud-ai-plugin",
   "displayName": "Memory System",
-  "version": "1.0.0",
-  "description": "Diego's memory-structure rule: MEMORY.md is an index, not a preload bundle — entries live in type subfolders, loaded on demand only. Injected at SessionStart. Split from cloud-principles-ai-plugin.",
+  "version": "2.0.0",
+  "description": "Diego's memory-structure rule, now the Agents Memory framework (#2098): MEMORY.md is a GENERATED index, not a preload bundle; entries live outside memory/, one folder per repo (<repo>/<child>/<type>_<slug>.md), loaded on demand only; writes go through am / am-api. The fragment is rendered from 0_claude-sot/agents-memory/memory.schema.json. Injected at SessionStart. Split from cloud-principles-ai-plugin.",
   "author": { "name": "Diego Nepomuceno Marcos" }
 }
