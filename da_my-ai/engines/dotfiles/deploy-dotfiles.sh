@@ -6,8 +6,8 @@
 # ║ Default: _dotfiles/apps/src _dotfiles/apps/dist/dotfiles .       ║
 # ╚══════════════════════════════════════════════════════════════════╝
 #
-# CANONICAL COPY: cloud-u-linux da_my-ai/engines/dotfiles (my-ai engine
-# `dotfiles`). cloud-infra's 9_others/src/deploy-dotfiles.sh is a thin wrapper.
+# CANONICAL COPY: _git-repos-master 0_claude-sot/engine (the SoT moved there
+# from cloud-u-linux da_my-ai/engines/dotfiles on 2026-11-25). cloud-infra's 9_others/src/deploy-dotfiles.sh is a thin wrapper.
 #
 # THE single implementation, shared by every repo. cloud's richer
 # 9_others/build.sh calls it as its `dotfiles` verb; repos without cloud's
@@ -111,7 +111,14 @@ stamp_or_copy() { # <src> <dest> <key>  (src may be a dir)
 # Absent checkout SKIPS, loudly but without failing: a clone or a CI runner that
 # has cloud-infra and not cloud-u-linux must still be able to deploy the copies
 # already committed here. Only a machine that HAS the SoT can refresh them.
-CLAUDE_SOT="${CLAUDE_SOT_DIR:-$HOME/git/cloud-u-linux/da_my-ai/data/claude}"
+# One byte-identical file serves two layouts (deploy-all.sh copies it to cloudy-u-linux
+# da_my-ai/engines/dotfiles, where lint-pipeline's CI wrapper finds it as a sibling checkout):
+# in the SoT it sits in engine/ (SoT = ..), in the child in engines/dotfiles/ (SoT = ../../data/claude).
+_here="$(cd "$(dirname "$0")" && pwd)"
+if [ -f "$_here/../mcp-policy.json" ]; then _def="$_here/.."
+elif [ -f "$_here/../../data/claude/mcp-policy.json" ]; then _def="$_here/../../data/claude"
+else _def="$HOME/git/cloud-u-linux/da_my-ai/data/claude"; fi
+CLAUDE_SOT="${CLAUDE_SOT_DIR:-$(cd "$_def" 2>/dev/null && pwd)}"
 if [ -d "$DF_SRC/claude" ]; then
     if [ -d "$CLAUDE_SOT" ]; then
         # <name in SoT>:<name under src/claude/>. settings.project.json is
@@ -121,7 +128,8 @@ if [ -d "$DF_SRC/claude" ]; then
         # skills/c3-infra and hooks/c3: cloud sessions do not install plugins
         # but do load a repo's .claude/, so the c3-infra plugin's skill and
         # guard hooks are copied there too (settings.project.json wires them).
-        for _pair in agents:agents mcp-auth-headers.sh:mcp-auth-headers.sh mcp-connect.mjs:mcp-connect.mjs settings.project.json:settings.json cloud-marketplace/c3-infra/skills/c3-infra:skills/c3-infra cloud-marketplace/c3-infra/hooks:hooks/c3; do
+        # agents-memory (#2098): the memory schema and the am tool the memory hooks run.
+        for _pair in agents:agents mcp-auth-headers.sh:mcp-auth-headers.sh mcp-connect.mjs:mcp-connect.mjs settings.project.json:settings.json cloud-marketplace/c3-infra/skills/c3-infra:skills/c3-infra cloud-marketplace/c3-infra/hooks:hooks/c3 agents-memory:agents-memory; do
             _from="$CLAUDE_SOT/${_pair%%:*}"
             _to="$DF_SRC/claude/${_pair##*:}"
             if [ -d "$_from" ]; then
@@ -255,6 +263,26 @@ fs.writeFileSync(src, JSON.stringify(j, null, 2) + "\n");
         else
             log "root: .claude/mcp-optin.json present but no opt-in catalog found — ignored"
         fi
+    fi
+
+    # #2110 router only (mcp-policy.json .router.only, owner order 2026-12-14): the shipped .mcp.json
+    # registers ONE server, the fleet router (router.entry); every backend is reached through its
+    # search_tools / describe_tool / call_tool, so their names keep working as aliases. Runs last,
+    # after the derive refresh, the renames and the opt-in merge above, and replaces their result.
+    if [ "$rf" = "mcp.json" ] && [ -f "$CLAUDE_SOT/mcp-policy.json" ] && \
+       [ "$(node -e 'const p=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));console.log(!!(p.router&&p.router.only===true))' "$CLAUDE_SOT/mcp-policy.json")" = true ]; then
+        mkdir -p "$(dirname "$src")"
+        node -e '
+const fs = require("fs"), p = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+const out = {
+  _warning: "GENERATED — DO NOT EDIT. deploy-dotfiles.sh from _git-repos-master/0_claude-sot/mcp-policy.json .router (#2110).",
+  _schema: "mcp-servers/v1",
+  _doc: "Router only: agents load the fleet MCP router and search it (search_tools -> describe_tool -> call_tool). Every fleet server is behind it; its old names work as aliases. Bearer from AUTHELIA_BEARER_TOKEN / mcp-auth-headers.sh, never committed.",
+  mcpServers: { [p.router.server]: p.router.entry },
+};
+fs.writeFileSync(process.argv[2], JSON.stringify(out, null, 2) + "\n");
+' "$CLAUDE_SOT/mcp-policy.json" "$src"
+        log "root: mcp.json = router only ($(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).router.server)' "$CLAUDE_SOT/mcp-policy.json"))"
     fi
 
     [ -f "$src" ] || { log "root: no src for '$rf' — skipping"; continue; }
