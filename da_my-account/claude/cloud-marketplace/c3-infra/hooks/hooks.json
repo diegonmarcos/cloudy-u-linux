@@ -12,7 +12,28 @@
           { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/no-secrets-commit.sh" },
           { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/no-mass-delete.sh" }
         ]
+      },
+      {
+        "matcher": "Write|Edit|MultiEdit|Bash|TaskCreate|TaskUpdate",
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/ticket-guard.sh" }
+        ]
+      },
+      {
+        "matcher": "AskUserQuestion",
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/owner-auto-answer.sh", "timeout": 5 }
+        ]
       }
+    ],
+    "SessionStart": [
+      { "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/backlog-session-start.sh", "timeout": 20 },
+                   { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/relay-inbox.sh", "timeout": 5 },
+                   { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/memory-session-start.sh", "timeout": 25 } ] }
+    ],
+    "Stop": [
+      { "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/backlog-stop-push.sh", "timeout": 90 },
+                   { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/memory-stop-push.sh", "timeout": 90 } ] }
     ]
   }
 }

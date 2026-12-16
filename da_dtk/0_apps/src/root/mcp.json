@@ -1,39 +1,15 @@
 {
-  "_warning": "GENERATED — DO NOT EDIT. Derived from a_solutions/*/build.json .mcp blocks by 1_cloud-configs/src/derive/derive-mcp-json.ts. Edit the service build.json, then run 1_cloud-configs/build.sh derive.",
+  "_warning": "GENERATED — DO NOT EDIT. deploy-dotfiles.sh from _git-repos-master/0_claude-sot/mcp-policy.json .router (#2110).",
   "_schema": "mcp-servers/v1",
-  "_doc": "Project-scoped MCP servers for Claude Code. Copied verbatim into every repo under cloud as .mcp.json via 0_apps/src/root/, so a fresh clone works with no machine-local files.",
-  "_skipped": [
-    "infra-api_c3-diego-personal-data-mcp (stdio)"
-  ],
+  "_doc": "Router only: agents load the fleet MCP router and search it (search_tools -> describe_tool -> call_tool). Every fleet server is behind it; its old names work as aliases. Bearer from AUTHELIA_BEARER_TOKEN / mcp-auth-headers.sh, never committed.",
   "mcpServers": {
-    "c3-infra-mcp": {
+    "cloudy-all-mcp": {
       "type": "http",
-      "url": "https://c3-pvt.diegonmarcos.com/cloud-infra-mcp/mcp",
+      "url": "https://c3-pvt.diegonmarcos.com/cloudy-all-mcp/mcp",
+      "headers": {
+        "Authorization": "Bearer ${AUTHELIA_BEARER_TOKEN:-}"
+      },
       "headersHelper": "sh \"${CLAUDE_PROJECT_DIR:-.}/.claude/mcp-auth-headers.sh\""
-    },
-    "c3-services-mcp": {
-      "type": "http",
-      "url": "https://c3-pvt.diegonmarcos.com/cloud-services-mcp/mcp"
-    },
-    "cloud-cgc-mcp": {
-      "type": "http",
-      "url": "https://c3-pvt.diegonmarcos.com/cloud-cgc-mcp/mcp"
-    },
-    "google-personal-mcp": {
-      "type": "http",
-      "url": "https://c3-pvt.diegonmarcos.com/google-personal-mcp/mcp"
-    },
-    "google-workspace-mcp": {
-      "type": "http",
-      "url": "https://c3-pvt.diegonmarcos.com/google-workspace-mcp/mcp"
-    },
-    "mail-mcp": {
-      "type": "http",
-      "url": "https://c3-pvt.diegonmarcos.com/cloud-mail-mcp/mcp"
-    },
-    "mattermost-mcp": {
-      "type": "http",
-      "url": "https://c3-pvt.diegonmarcos.com/cloud-mattermost-mcp/mcp"
     }
   }
 }

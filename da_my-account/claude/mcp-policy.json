@@ -4,25 +4,182 @@
     "Authorization": "Bearer ${AUTHELIA_OIDC_TOKEN_CLAUDE-ADMIN}"
   },
   "auth_host": "c3-pvt.diegonmarcos.com",
+  "router": {
+    "_doc": "#2110 (owner order 2026-12-14): agents load ONE MCP server, the fleet router cloudy-all-mcp (cloudy-u-containers infra-api_cloudy-all-mcp). Its tools/list is fixed: search_tools, describe_tool, call_tool, list_servers (under 2 KB, guarded); every backend below is reached through it (call_tool by catalogue name, or '<server>/<tool>' raw), so their names keep working as aliases. deploy-dotfiles.sh renders .mcp.json with only `entry`; settings.project.json deniedMcpServers lists every `backends` name so a user-level or stale config cannot load them directly. Backends stay reachable individually for ops at https://c3-pvt.diegonmarcos.com/<name>/mcp (bearer). Guard: test-claude-sot.sh (router-only .mcp.json in every repo, agents, deny list) and cloudy-u-containers infra-api_cloudy-all-mcp/src/test/test-mcp-catalogue.mjs.",
+    "only": true,
+    "server": "cloudy-all-mcp",
+    "entry": {
+      "type": "http",
+      "url": "https://c3-pvt.diegonmarcos.com/cloudy-all-mcp/mcp",
+      "headers": {
+        "Authorization": "Bearer ${AUTHELIA_BEARER_TOKEN:-}"
+      },
+      "headersHelper": "sh \"${CLAUDE_PROJECT_DIR:-.}/.claude/mcp-auth-headers.sh\""
+    },
+    "backends": [
+      "cloudy-c3-mcp",
+      "cloud-infra-mcp",
+      "c3-infra-mcp",
+      "cloudy-android-mcp",
+      "cloud-superapp-mcp",
+      "cloudy-apps-communication-mcp",
+      "cloud-mail-mcp",
+      "cloud-mattermost-mcp",
+      "cloudy-apps-drive-mcp",
+      "cloud-drive-mcp",
+      "cloud-vault-mcp",
+      "cloudy-cgc-pub-mcp",
+      "cloud-cgc-pub-mcp",
+      "cloud-me-cgc-pvt-mcp",
+      "cloud-cgc-pvt-mcp",
+      "google-workspace-mcp",
+      "google-personal-mcp",
+      "cloud-services-mcp"
+    ]
+  },
   "tiers": {
     "_doc": "Owner rule: a default Claude Code session loads MCP tools <= budget_tokens. default = registered in every repo's .mcp.json; opt-in = only when a repo lists the name in .claude/mcp-optin.json (deploy-dotfiles merges it from the derived dist/mcp.optin.json catalog). A default server must be grouped (few dispatcher tools): an ungrouped server with more than one tool is not allowed in default. Sizes live in mcp-sizes.json (measure-mcp-sizes.sh); test-claude-sot.sh enforces the sum.",
     "budget_tokens": 20000,
-    "default": ["cloud-infra-mcp", "cloud-superapp-mcp"],
-    "grouped": ["cloud-infra-mcp", "cloud-superapp-mcp"],
-    "opt-in": ["cloud-cgc-pub-mcp", "cloud-cgc-pvt-mcp", "cloud-drive-mcp", "cloud-mail-mcp", "cloud-mattermost-mcp", "cloud-services-mcp", "cloud-vault-mcp", "google-personal-mcp", "google-workspace-mcp"],
+    "opt_in_everywhere": false,
+    "_doc_opt_in_everywhere": "Owner decision 2026-11-04: every repo's .mcp.json carries EVERY fleet server. deploy-dotfiles.sh writes .claude/mcp-optin.json (all of tiers.opt-in) into each repo, which makes the opt-in merge fire. Before this, only repos that hand-wrote that file got the opt-in servers, so google-workspace-mcp and google-personal-mcp were missing from the generated .mcp.json. Set false to return to per-repo opt-in.",
+    "default": [
+      "cloudy-all-mcp"
+    ],
+    "grouped": [
+      "cloudy-all-mcp"
+    ],
+    "opt-in": [
+      "cloud-me-cgc-pvt-mcp",
+      "cloudy-apps-communication-mcp",
+      "cloudy-apps-drive-mcp",
+      "cloudy-cgc-pub-mcp",
+      "google-personal-mcp",
+      "google-workspace-mcp",
+      "cloud-cgc-pub-mcp",
+      "cloud-cgc-pvt-mcp",
+      "cloud-drive-mcp",
+      "cloud-infra-mcp",
+      "cloudy-android-mcp",
+      "cloud-mail-mcp",
+      "cloud-mattermost-mcp",
+      "cloud-services-mcp",
+      "cloud-superapp-mcp",
+      "cloud-vault-mcp",
+      "cloudy-c3-mcp"
+    ],
+    "_doc_aliases": "The last ten opt-in names are the OLD names, kept as aliases for one release (cloudy-android-mcp and cloud-superapp-mcp are aliases of cloudy-c3-mcp since #1495: the phone tools are its peers-control tool group) (owner decision 2026-11-04, MCP rebrand #1450). They are listed here only so .mcp.json, .claude/mcp-optin.json and the tier guards accept them; see top-level `renames`. Remove them together with `renames.aliases` in the release after the containers are renamed.",
     "platform_allowance": {
       "_doc": "Platform-injected servers that no repo file can remove. ESTIMATE: claude-code-remote exposes about 40 tools; at the fleet average of roughly 150 tokens per tool that is 6000. Replace with a measured number from a fresh session's /context.",
       "claude-code-remote": 6000
+    },
+    "_doc_router_2110": "#2110 (owner order 2026-12-14): every repo's .mcp.json loads ONLY the router (router block below); opt_in_everywhere is false and the opt-in names stay listed only so the tier guards keep accepting them as backends of the router. Supersedes the 2026-11-04 every-server decision."
+  },
+  "renames": {
+    "_doc": "MCP rebrand (#1450, owner decision 2026-11-04): final layout, every name ends in -mcp. `map` is new name -> the old server it is built from, plus `rewrite` pairs applied to every url/arg of the old entry (mesh host c3-<name>.app and the public path segment), and an optional `mesh` url that replaces the --mesh arg (apps-drive: vault tools exist only on a direct mesh hit, see the server gate). deploy-dotfiles.sh (apply-mcp-renames.mjs) and gen-mcp-tpl.sh both add the new entry next to the old one; the old names stay as aliases for one release and are listed in `aliases`. Merges: cloudy-apps-communication-mcp = cloud-mail-mcp + cloud-mattermost-mcp (entry built from mail; the mattermost alias is rewritten to the same endpoint), cloudy-apps-drive-mcp = cloud-drive-mcp + cloud-vault-mcp (vault alias also rewritten to it).",
+    "map": {
+      "cloudy-all-mcp": {
+        "from": "cloud-services-mcp",
+        "rewrite": [
+          [
+            "cloud-services-mcp",
+            "cloudy-all-mcp"
+          ],
+          [
+            "c3-services-mcp",
+            "cloudy-all-mcp"
+          ]
+        ]
+      },
+      "cloudy-c3-mcp": {
+        "from": "cloud-infra-mcp",
+        "rewrite": [
+          [
+            "cloud-infra-mcp",
+            "cloudy-c3-mcp"
+          ]
+        ]
+      },
+      "cloudy-android-mcp": {
+        "from": "cloud-superapp-mcp",
+        "rewrite": [
+          [
+            "cloud-superapp-mcp",
+            "cloudy-android-mcp"
+          ]
+        ],
+        "_doc": "#1495 an ALIAS entry, not a server: cloudy-android-mcp was merged into cloudy-c3-mcp (peers-control tool group). The edge routes /cloud-superapp-mcp and /cloudy-android-mcp to the cloudy-c3-mcp container's /mcp-android endpoint, which also serves the old superapp dispatcher. Remove with renames.aliases in the release after."
+      },
+      "cloudy-apps-communication-mcp": {
+        "from": "cloud-mail-mcp",
+        "rewrite": [
+          [
+            "cloud-mail-mcp",
+            "cloudy-apps-communication-mcp"
+          ],
+          [
+            "/mail-mcp/",
+            "/cloudy-apps-communication-mcp/"
+          ]
+        ]
+      },
+      "cloudy-apps-drive-mcp": {
+        "from": "cloud-drive-mcp",
+        "rewrite": [
+          [
+            "cloud-drive-mcp",
+            "cloudy-apps-drive-mcp"
+          ]
+        ],
+        "mesh": "http://10.0.0.6:3109/mcp"
+      },
+      "cloudy-cgc-pub-mcp": {
+        "from": "cloud-cgc-pub-mcp",
+        "rewrite": [
+          [
+            "cloud-cgc-pub-mcp",
+            "cloudy-cgc-pub-mcp"
+          ]
+        ]
+      },
+      "cloud-me-cgc-pvt-mcp": {
+        "from": "cloud-cgc-pvt-mcp",
+        "rewrite": [
+          [
+            "cloud-cgc-pvt-mcp",
+            "cloud-me-cgc-pvt-mcp"
+          ]
+        ]
+      }
+    },
+    "aliases": {
+      "cloud-services-mcp": "cloudy-all-mcp",
+      "cloud-infra-mcp": "cloudy-c3-mcp",
+      "cloud-superapp-mcp": "cloudy-c3-mcp",
+      "cloudy-android-mcp": "cloudy-c3-mcp",
+      "cloud-mail-mcp": "cloudy-apps-communication-mcp",
+      "cloud-mattermost-mcp": "cloudy-apps-communication-mcp",
+      "cloud-drive-mcp": "cloudy-apps-drive-mcp",
+      "cloud-vault-mcp": "cloudy-apps-drive-mcp",
+      "cloud-cgc-pub-mcp": "cloudy-cgc-pub-mcp",
+      "cloud-cgc-pvt-mcp": "cloud-me-cgc-pvt-mcp"
     }
   },
   "direct_http": {
+    "cloud-me-cgc-pvt-mcp": {
+      "type": "http",
+      "url": "http://10.0.0.6:3107/mcp"
+    },
+    "cloudy-apps-drive-mcp": {
+      "type": "http",
+      "url": "http://10.0.0.6:3109/mcp"
+    },
     "cloud-cgc-pvt-mcp": {
       "type": "http",
       "url": "http://10.0.0.6:3107/mcp"
     },
     "cloud-vault-mcp": {
       "type": "http",
-      "url": "http://10.0.0.6:3111/mcp"
+      "url": "http://10.0.0.6:3109/mcp"
     }
   },
   "exposure": {
@@ -30,6 +187,15 @@
     "budget_tokens": 20000,
     "default": "names_only",
     "full": [
+      "cloudy-all-mcp",
+      "cloudy-c3-mcp",
+      "cloudy-android-mcp",
+      "cloudy-apps-communication-mcp",
+      "cloudy-apps-drive-mcp",
+      "cloudy-cgc-pub-mcp",
+      "cloud-me-cgc-pvt-mcp",
+      "google-personal-mcp",
+      "google-workspace-mcp",
       "cloud-cgc-pub-mcp",
       "cloud-cgc-pvt-mcp",
       "cloud-infra-mcp",
@@ -38,9 +204,7 @@
       "cloud-mail-mcp",
       "cloud-mattermost-mcp",
       "cloud-superapp-mcp",
-      "cloud-vault-mcp",
-      "google-personal-mcp",
-      "google-workspace-mcp"
+      "cloud-vault-mcp"
     ],
     "_doc_why_infra_is_not_full": "cloud-infra-mcp (c3-infra) is the other PRIORITY server and is deliberately still names_only, because the measurement forbids the alternative: it alone is 147 tools / ~17,534 tokens. Registering it full leaves 2,466 tokens of the 20,000 budget, and cgc — which Diego requires to 'show it all' — needs 6,342. The two cannot both be full under the ceiling. Priority here means an agent should reach for it FIRST, not that its schemas are preloaded. Making it full again requires collapsing it to meta-tools the way cloud-cgc-mcp went 42 -> 5; until then the number decides, not the label.",
     "measured_tokens": {
@@ -55,19 +219,30 @@
       "cloud-mail-mcp": 270,
       "cloud-superapp-mcp": 1000,
       "google-personal-mcp": 500,
-      "google-workspace-mcp": 500
+      "google-workspace-mcp": 500,
+      "cloudy-all-mcp": 450,
+      "cloudy-c3-mcp": 17534,
+      "cloudy-android-mcp": 1000,
+      "cloudy-apps-communication-mcp": 655,
+      "cloudy-apps-drive-mcp": 1249,
+      "cloudy-cgc-pub-mcp": 3171,
+      "cloud-me-cgc-pvt-mcp": 3171
     },
     "names_only_tokens_each": 40,
     "enforcement": "ratchet",
     "_doc_enforcement": "'ratchet', not 'block'. A hard fail here would refuse to generate a WORKING config in order to honour a ceiling, which is how the outage happened. The guard now reports the projected cost and fails only if it grows beyond baseline_tokens — it cannot get worse silently, and it cannot take the tools away to get better.",
-    "baseline_tokens": 41686,
+    "baseline_tokens": 68916,
+    "_doc_baseline_rebrand": "#1450 (2026-11-04): raised from 41686 to 68916 ONLY because the old cloud-* aliases and the new cloudy-* names are registered side by side for one release (9 duplicate servers, the same backends). Not a regression in tool count. When renames.aliases is removed, set this back to the measured total, about 41686.",
     "_doc_baseline": "The MEASURED total with all eleven registered (2026-09-21). Not a target — a ratchet floor. It may only ever go DOWN, and only by server-side tool reduction."
   },
   "_doc_stdio_extras": "EMPTY BY DESIGN (2026-09-05). This held three stdio servers that made desktop's list differ from termux's forever, which is the drift the user ruled against: 'NO MCP SHOULD BE ABSENT — THE MCP LIST MUST BE SAME EVERYWHERE'. All three are gone because the reason for each disappeared: cloud-vault-mcp and cloud-superapp-mcp were given a real StreamableHTTPServerTransport and now arrive through the DERIVED set for both platforms (verified live: POST /mcp returns 200 with serverInfo for each); cloud-cgc-pub-mcp-local ran the very same src/code/index.ts that the HTTP cloud-cgc-pub-mcp already serves, so it was a duplicate transport, not a distinct capability. Every entry also hardcoded /home/diego/... paths, which resolve on exactly one laptop and dangle everywhere else — the same machine-specific-path reason derive-mcp-json.ts skips stdio in the first place. Do NOT re-add a platform carve-out here: if a server cannot be reached over HTTP, fix the SERVICE so the deriver can see it, rather than re-splitting the lists.",
   "stdio_extras": {},
   "platforms": {
     "termux": {
-      "filter": ["cloud-cgc-pub-mcp", "cloud-infra-mcp"],
+      "filter": [
+        "cloud-cgc-pub-mcp",
+        "cloud-infra-mcp"
+      ],
       "_doc_filter": "Only the servers the PUBLIC gateway actually serves (2026-10-08 probe: every other https://mcp.diegonmarcos.com path answers -32004 'No public MCP route at this path (mesh-only or unknown)'). The phone's list carries public urls only, so the other six could never connect from it, and each still cost a TLS handshake at every startup on a CPU-starved proot. Not a budget cut: add a server back here the day its public route exists.",
       "direct_http": false,
       "_doc_direct_http": "No mesh-only servers (cloud-cgc-pvt-mcp, cloud-vault-mcp at 10.0.0.6) on the phone: it is off the mesh most of the time, and Claude Code waited 12-27 s on each dead one at every startup (2026-10-07). Their data is reachable through cloud-cgc-pub-mcp and the vault checkout.",
@@ -86,7 +261,7 @@
       "auth_header": {
         "Authorization": "Bearer ${AUTHELIA_OIDC_TOKEN_CLAUDE_ADMIN}"
       },
-      "output": "cloud-u-containers/user-ai_my-ai_claude-api/src/code/claude-config/mcp.tpl.json",
+      "output": "cloudy-u-containers/user-ai_cloudy-ai-claude-api/src/code/claude-config/mcp.tpl.json",
       "_doc": "The my-ai_claude-api agent runner on oci-apps. It gets the SAME derived HTTP set as the two human machines — a headless agent that cannot reach the code graph reasons blind, which is exactly what a shorter list here caused. TWO declared exceptions, and no others:\n  1. auth_header uses AUTHELIA_OIDC_TOKEN_CLAUDE_ADMIN with an UNDERSCORE. The container is      rendered by render-mcp.mjs, which does a literal replaceAll of that exact string at boot;      desktop and termux are rendered by nix, which substitutes the hyphenated spelling. Neither      renderer recognises the other's placeholder, so one shared spelling would silently ship an      unexpanded literal as the bearer token and 403 every gated server.\n  2. output points OUT of this repository. The container image is built from a cloud-u-containers      build context that cannot reach this checkout, so its copy has to be committed there;      generating it directly is what keeps it from becoming a second hand-maintained list again.      The path is relative to ${GIT_BASE:-$HOME/cloud-shared-store/git}. When that checkout is absent — cloud-infra's      lint-pipeline clones only cloud-u-linux — this platform is SKIPPED rather than failed, and      cloud-u-containers' own test-mcp-contract.sh asserts the same equality from its side."
     },
     "container-goose": {
@@ -94,7 +269,7 @@
       "stdio": false,
       "url_mode": "mesh",
       "format": "goose-yaml",
-      "output": "cloud-u-containers/user-ai_my-ai-api/src/code/configs/goose-config.yaml",
+      "output": "cloudy-u-containers/user-ai_cloudy-ai-agents-api/src/code/configs/goose-config.yaml",
       "_doc": "The goose runner inside the my-ai-api container on oci-apps. Same rule as the claude       runner: a headless agent that cannot reach the code graph reasons blind. Its two servers are a      DECLARED FILTER over the shared derived set (both names must exist there or --check fails),      reached over the WireGuard mesh because goose-config.yaml carries no bearer token and the       container runs network_mode: host. format=goose-yaml renders a marked REGION inside the      committed config so the surrounding client config (providers, bundled extensions) stays       hand-authored while the server list is generated. This is a SUBSET BY DECLARATION — the      requirement cloud-c3-infra-mcp (the server the fleet keys as cloud-infra-mcp; c3-infra-mcp is      only its public URL path) and cloud-cgc-pub-mcp are present here is enforced by the filter       names themselves.",
       "_doc_filter_removed": "filter REMOVED 2026-09-21. It restricted this agent to cgc+infra while claude got eleven. Diego: 'declare ALL mcp'. A filter here is the same defect as the exposure split that just disconnected nine servers — an agent cannot call what it is not connected to, and a short list makes it reason blind (#166/#184)."
     },
@@ -103,15 +278,14 @@
       "stdio": false,
       "url_mode": "mesh",
       "format": "hermes-yaml",
-      "output": "cloud-u-containers/user-ai_hermes-agent/src/configs/config.yaml",
+      "output": "cloudy-u-containers/user-ai_hermes-agent/src/configs/config.yaml",
       "_doc": "The hermes runner inside the hermes-agent container on oci-apps. Same declared filter,       same mesh transport, same region rendering as container-goose: hermes reads mcp_servers from       this file, and the gateway must keep offering cloud-cgc-pub-mcp + cloud-infra-mcp (the fleet's      canonical key for the c3-infra-mcp server). platform_toolsets must not name either server in an      allowlist or the other silently drops — the cloud-u-containers test-mcp-contract.sh asserts       that too.",
       "_doc_filter_removed": "filter REMOVED 2026-09-21. It restricted this agent to cgc+infra while claude got eleven. Diego: 'declare ALL mcp'. A filter here is the same defect as the exposure split that just disconnected nine servers — an agent cannot call what it is not connected to, and a short list makes it reason blind (#166/#184)."
     }
   },
   "_doc_auth_header": "The DEFAULT placeholder written into every proxy-hosted entry. A platform may override it, because the placeholder is not read by Claude Code alone — whoever renders the template has to recognise the exact string. Nix substitutes it on desktop and termux; the container has its own renderer with its own convention.",
-
   "not_mcp_servers": {
-    "_doc": "Build files that match build-*mcp*.json but are NOT MCP servers a client dials; test-claude-sot.sh skips them in the 'every cloud-infra MCP is declared in the desktop template' check. mcp-oauth is the OAuth gateway in front of the MCP servers (infra-sec_mcp-oauth): no .mcp block, not in dist/mcp.json.",
-    "names": ["mcp-oauth"]
+    "_doc": "Build files that match build-*mcp*.json but are NOT MCP servers a client dials; test-claude-sot.sh skips them in the 'every cloud-infra MCP is declared in the desktop template' check. mcp-oauth is the OAuth gateway in front of the MCP servers (infra-sec_mcp-oauth): no .mcp block, not in dist/mcp.json. mcp-oauth-go is the Go port of that gateway (#1877). cloudy-all-go-mcp is the Go port of cloudy-all-mcp in its SHADOW stage (#1874): it runs next to the TypeScript router on its own port, outside every request path, and no client dials it; it leaves this list, and is derived into the templates, at its cutover, when it replaces cloudy-all-mcp.",
+    "names": ["mcp-oauth", "mcp-oauth-go", "cloudy-all-go-mcp"]
   }
 }

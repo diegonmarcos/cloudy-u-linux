@@ -12,7 +12,7 @@
         "SessionStart"
       ],
       "fragment": "hooks-fragments/memory-system.md",
-      "reason": "Memory structure rule: MEMORY.md is an index, not a preload bundle. CC auto-loads MEMORY.md plus any .md under SUBDIRECTORIES of the memory dir (loose files beside MEMORY.md are not loaded) — so entries live in a sibling memory-entries/ dir, outside memory/. Measured 2026-07-30: a subfolder reorg inside memory/ blew preload from ~4.5k to ~87k tokens."
+      "reason": "Agents Memory framework rule (#2098): MEMORY.md is a generated index, not a preload bundle. CC auto-loads MEMORY.md plus any .md under SUBDIRECTORIES of the memory dir (loose files beside MEMORY.md are not loaded), so entries live outside memory/, one folder per repo (<repo>/<child>/<type>_<slug>.md; the type is a file-name prefix, never a directory). Measured 2026-07-30: a subfolder reorg inside memory/ blew preload from ~4.5k to ~87k tokens. The fragment is rendered by `am fragment` from memory.schema.json."
     }
   ]
 }

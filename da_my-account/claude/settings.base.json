@@ -66,7 +66,11 @@
       "mcp__google-workspace__search_drive_files",
       "mcp__cloud-cgc-pub-mcp__cgc_octocode_search",
       "mcp__cloud-cgc-pvt-mcp__cgc_octocode_search",
-      "mcp__cloud-infra-mcp"
+      "mcp__cloudy-cgc-pub-mcp__cgc_octocode_search",
+      "mcp__cloud-me-cgc-pvt-mcp__cgc_octocode_search",
+      "mcp__cloudy-c3-mcp",
+      "mcp__cloud-infra-mcp",
+      "mcp__cloudy-all-mcp"
     ]
   },
   "_extraKnownMarketplaces_comment": "Registers the cloud-marketplace plugin dir. 2026-08-12: this existed ONLY in the runtime ~/.claude/settings.json and was declared nowhere, so every switch wiped it — home.activation.claudeSettings rebuilds the file from source and preserves exactly one runtime key (effortLevel). The value is fully derivable (@HOME@/.claude/cloud-marketplace, deployed by this same module), so it belongs in the declaration rather than depending on Claude Code re-registering it after each rebuild.",
@@ -117,8 +121,66 @@
   ],
   "disableClaudeAiConnectors": true,
   "_disableClaudeAiConnectors_doc": "2026-10-23 owner decision: claude.ai account connectors (Gmail, Calendar, Drive) stay in claude.ai chat only; Claude Code uses the fleet MCPs. Mirrors settings.project.json.",
-  "deniedMcpServers": [{"serverName": "github"}],
-  "_deniedMcpServers_doc": "2026-10-23 owner decision: the GitHub MCP costs ~28k tokens per session/agent; use gh CLI and cloud-infra-mcp. Mirrors settings.project.json.",
+  "deniedMcpServers": [
+    {
+      "serverName": "github"
+    },
+    {
+      "serverName": "cloudy-c3-mcp"
+    },
+    {
+      "serverName": "cloud-infra-mcp"
+    },
+    {
+      "serverName": "c3-infra-mcp"
+    },
+    {
+      "serverName": "cloudy-android-mcp"
+    },
+    {
+      "serverName": "cloud-superapp-mcp"
+    },
+    {
+      "serverName": "cloudy-apps-communication-mcp"
+    },
+    {
+      "serverName": "cloud-mail-mcp"
+    },
+    {
+      "serverName": "cloud-mattermost-mcp"
+    },
+    {
+      "serverName": "cloudy-apps-drive-mcp"
+    },
+    {
+      "serverName": "cloud-drive-mcp"
+    },
+    {
+      "serverName": "cloud-vault-mcp"
+    },
+    {
+      "serverName": "cloudy-cgc-pub-mcp"
+    },
+    {
+      "serverName": "cloud-cgc-pub-mcp"
+    },
+    {
+      "serverName": "cloud-me-cgc-pvt-mcp"
+    },
+    {
+      "serverName": "cloud-cgc-pvt-mcp"
+    },
+    {
+      "serverName": "google-workspace-mcp"
+    },
+    {
+      "serverName": "google-personal-mcp"
+    },
+    {
+      "serverName": "cloud-services-mcp"
+    }
+  ],
+  "_deniedMcpServers_doc": "2026-10-23 owner decision: the GitHub MCP costs ~28k tokens per session/agent; use gh CLI and cloud-infra-mcp. Mirrors settings.project.json. #2110 (owner order 2026-12-14): every fleet MCP backend (mcp-policy.json router.backends) is denied too; agents load only the router cloudy-all-mcp and reach every backend through its search_tools / describe_tool / call_tool. Ops reach a backend directly over HTTP at https://c3-pvt.diegonmarcos.com/<name>/mcp (the c3-bot relay hook does exactly that and is unaffected).",
   "skillOverrides": {
     "auto-mode-setup": "off"
   },

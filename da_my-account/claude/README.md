@@ -1,3 +1,12 @@
+<!-- GENERATED from _git-repos-master/0_claude-sot, DO NOT EDIT. Edit the source and run `sh 0_claude-sot/deploy-all.sh`. -->
+
+> **Source of truth moved (owner order 2026-11-25).** This config is owned by `0_claude-sot/` in the repo
+> `_git-repos-master` (GitHub `diegonmarcos/_git-repos-master`). Regenerate every mirror, including
+> cloud-u-linux `da_my-ai/data/claude`, with `sh 0_claude-sot/deploy-all.sh`; verify with
+> `0_claude-sot/deploy-all.sh --check` and `0_claude-sot/test-claude-sot.sh`. The dotfiles engine lives in
+> `0_claude-sot/engine/`. In cloud-u-linux this directory is a generated child mirror (`check-child.sh`).
+> Paths below that say `da_my-ai/data/claude` or `da_my-ai/engines/dotfiles` mean the SoT directory above.
+
 # claude/ — entry point, not storage
 
 Symlinks only. Nothing here is a real file; edit through the links.
@@ -95,6 +104,21 @@ Grants follow the same rule. `render-mcp.mjs` derives the container's
 `mcp__<server>` permission entries from the same list at boot instead of
 restating them in `settings.json`, because a grant list that can disagree with
 the server list will.
+
+## Repo `.mcp.json`: the router only (#2110)
+
+Every repo's committed `.mcp.json` registers ONE server, the fleet MCP router
+`cloudy-all-mcp` (`mcp-policy.json` `.router`, rendered last by
+`engine/deploy-dotfiles.sh`, shipped by `deploy-all.sh` as a mirror path). Its
+tools/list is fixed and under 2 KB: `search_tools`, `describe_tool`,
+`call_tool`, `list_servers`. Every backend (cloudy-c3-mcp and its aliases, mail,
+drive, vault, cgc pub/pvt, android, Workspace, personal Gmail, services) is
+reached through it, by catalogue name or as `<server>/<tool>`, and is listed in
+`settings.project.json` `deniedMcpServers` so no other config loads it directly.
+Every agent definition lists `mcp__cloudy-all-mcp` and nothing else (guard.sh,
+test-claude-sot.sh with mutants). The catalogue and its docs live in
+cloudy-u-containers `infra-api_cloudy-all-mcp` (`src/catalogue`, `TOOLS.md`).
+The user-level client lists below (desktop, termux, container) are unchanged.
 
 ## Retired MCP servers
 

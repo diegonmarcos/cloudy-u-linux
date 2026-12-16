@@ -82,7 +82,7 @@ fi
 # cloud-infra is the server-side SoT. Every MCP it declares public=true with a
 # dns entry should be reachable from the desktop template; this is the check
 # that was missing when cloud-cgc-pvt-mcp went undeclared for four days.
-INFRA="$REPO/../cloud-t-infra/1_cloud-configs/dist"
+INFRA="$REPO/../cloudy-t-infra/1_cloud-configs/dist"
 if [ -d "$INFRA" ]; then
   missing=$(
     for b in "$INFRA"/build-*mcp*.json; do
@@ -110,9 +110,9 @@ fi
 # Byte-identical, not key-sampled like the seventeen-mirror check below: this
 # is the ONE copy that is machine-generated, so anything less than equality
 # means a hand edit landed in the generated tree and will be silently reverted.
-INFRA_CLAUDE="$REPO/../cloud-t-infra/_dotfiles/apps/src/claude"
+INFRA_CLAUDE="$REPO/../cloudy-t-infra/_dotfiles/apps/src/claude"
 # Pre-_dotfiles layout (repos not yet migrated, #1290).
-[ -d "$INFRA_CLAUDE" ] || INFRA_CLAUDE="$REPO/../cloud-t-infra/0_apps/src/claude"
+[ -d "$INFRA_CLAUDE" ] || INFRA_CLAUDE="$REPO/../cloudy-t-infra/0_apps/src/claude"
 if [ -d "$INFRA_CLAUDE" ]; then
   check "cloud-infra's generated agents/ matches the SoT" \
     "$(diff -rq "$SOT/agents" "$INFRA_CLAUDE/agents" >/dev/null 2>&1 && echo yes || echo no)" yes
@@ -133,10 +133,14 @@ check "c3-infra is registered in cloud-marketplace" \
   "$(jq -r '[.plugins[].name] | index("c3-infra") != null' "$SOT/cloud-marketplace/.claude-plugin/marketplace.json")" true
 check "settings.project.json denies the github MCP and does not allow it" \
   "$(jq -r '(.deniedMcpServers | map(.serverName) | index("github") != null) and ((.permissions.allow | index("mcp__github")) == null)' "$SOT/settings.project.json")" true
+check "settings.project.json carries every rule declared in permissions-fleet.json" \
+  "$(node "$SOT/gen-permissions.mjs" --check >/dev/null 2>&1 && echo yes || echo no)" yes
 check "settings.project.json disables claude.ai connectors" \
   "$(jq -r '.disableClaudeAiConnectors' "$SOT/settings.project.json")" true
-check "settings.project.json wires each c3 guard hook exactly once" \
-  "$(jq -r '[.hooks.PreToolUse[].hooks[].command] | (length == (unique | length)) and length == 7' "$SOT/settings.project.json")" true
+# The expected set is the plugin's own PreToolUse list (hooks.json), not a hand count: a hard-coded 8 went
+# stale when no-mass-delete.sh (the mass-delete commit guard, 7 cases in hooks/tests/run.sh) joined the plugin.
+check "settings.project.json wires each c3 guard hook exactly once (the plugin hooks.json PreToolUse set)" \
+  "$(jq -r '[.hooks.PreToolUse[].hooks[].command | sub(".*/"; "")] | (length == (unique | length)) and length >= 8' "$SOT/settings.project.json"):$(diff <(jq -r '.hooks.PreToolUse[].hooks[].command | sub(".*/"; "")' "$SOT/settings.project.json" | sort) <(jq -r '.hooks.PreToolUse[].hooks[].command | sub(".*/"; "")' "$SOT/cloud-marketplace/c3-infra/hooks/hooks.json" | sort) >/dev/null && echo same || echo differs)" "true:same"
 check "the SoT agents are the six lean/fleet agents" \
   "$(ls "$SOT/agents" | grep -v README | tr '\n' ' ')" "build.md explore.md general-purpose.md infra.md ops.md review.md "
 check "the c3-infra guard (rules, agents pinned, lean agents, hook tests) is green" \
@@ -190,11 +194,35 @@ check "the c3-infra guard (rules, agents pinned, lean agents, hook tests) is gre
 # first two resolve to $HOME (a repo of its own, one level too high) and the
 # clones resolve to themselves at depth two, so all five drop out.
 GITBASE="$(cd "$REPO/.." && pwd)"
+# Old-name clones (a folder whose name is some repo's renamed_from in the
+# registry, e.g. cloud-infra -> cloudy-t-infra) are stale duplicates of a repo
+# that is checked on its current name; scanning them only reports fiction.
+REGISTRY="$GITBASE/cloudy-t-infra/0_hub/cloudy-___/repos.json"
+# Old names come from the FULL registry (git-repos-master), not the cloudy-only subset, so stale
+# old-name clones of any family (e.g. front -> Projects-___) are skipped.
+FULL_REGISTRY="$GITBASE/git-repos-master/0_registry/repos.json"
+OLDNAMES=$( { jq -r '.repos[].renamed_from[]?' "$FULL_REGISTRY" 2>/dev/null; jq -r '.repos[].renamed_from[]?' "$REGISTRY" 2>/dev/null; } | sort -u || true)
+# canonical NAME: registry current name for a repo name or any of its renamed_from.
+canon() { local c; c=$(jq -r --arg n "$1" '[.repos[]|select(.name==$n or (.renamed_from//[]|index($n)))|.name][0]//empty' "$FULL_REGISTRY" 2>/dev/null); printf '%s' "${c:-$1}"; }
+# Canonical repo of every direct-child clone (origin URL basename, else folder name).
+CLONECANON=$(for d in "$GITBASE"/*/; do d=${d%/}
+  [ "$(git -C "$d" rev-parse --show-toplevel 2>/dev/null)" = "$d" ] || continue
+  u=$(git -C "$d" remote get-url origin 2>/dev/null); u=${u##*/}; u=${u%.git}
+  printf '%s\t%s\n' "$(basename "$d")" "$(canon "${u:-$(basename "$d")}")"
+done)
+# Skip an old-name folder ONLY when another clone has the same canonical repo; a
+# sole clone under an old name (cloud-u-android) is the one copy and is checked.
+is_old_name() {
+  [ -n "$OLDNAMES" ] && printf '%s\n' "$OLDNAMES" | grep -qxF -- "$1" || return 1
+  local c; c=$(printf '%s\n' "$CLONECANON" | awk -F'\t' -v b="$1" '$1==b{print $2}')
+  [ -n "$c" ] && printf '%s\n' "$CLONECANON" | awk -F'\t' -v b="$1" -v c="$c" '$1!=b && $2==c{f=1} END{exit !f}'
+}
 mirrors=$(find "$GITBASE" -maxdepth 4 \
   \( -path '*/.claude/settings.json' -o -path '*/0_apps/src/claude/settings.json' -o -path '*/_dotfiles/apps/src/claude/settings.json' \) \
   -not -path '*/.git/*' -not -path '*z_archive*' -not -path '*/I_cloud/*' 2>/dev/null |
   while read -r m; do
     top=$(git -C "$(dirname "$m")" rev-parse --show-toplevel 2>/dev/null) || continue
+    is_old_name "$(basename "$top")" && continue
     if [ "$(dirname "$top")" = "$GITBASE" ]; then printf '%s\n' "$m"; fi
   done | sort)
 drifted=""
@@ -229,6 +257,7 @@ vchecked=0; vdrift=""
 for repo in "$GITBASE"/*/; do
   repo=${repo%/}
   [ "$(git -C "$repo" rev-parse --show-toplevel 2>/dev/null)" = "$repo" ] || continue
+  is_old_name "$(basename "$repo")" && continue
   for rel in $COPIES; do
     [ -f "$repo/$rel" ] || continue
     vchecked=$((vchecked + 1))
@@ -275,7 +304,7 @@ done
 # stopped existing, the check took the "skip" branch on every run, and the fork it
 # guards drifted to a hand-written seven-server MCP list under invented keys with
 # nothing complaining. A skip that can never become a check is not a check.
-FORK="$REPO/../cloud-u-containers/user-ai_my-ai_claude-api/src/code/claude-config"
+FORK="$REPO/../cloudy-u-containers/user-ai_my-ai_claude-api/src/code/claude-config"
 if [ -d "$FORK" ]; then
   check "the container fork holds the declared hook inventory" \
     "$(ls "$FORK/hooks" 2>/dev/null | tr '\n' ' ')" \
@@ -306,7 +335,7 @@ if [ -d "$FORK" ]; then
   # --check rather than restating the expected servers here — restating them is
   # the failure this whole file is about.
   check "the container's MCP list is generated, not hand-written" \
-    "$("$SOT/gen-mcp-tpl.sh" --check >/dev/null 2>&1 && echo ok || echo drifted)" ok
+    "$(GIT_BASE="$GITBASE" CLOUD_INFRA_DIR="$GITBASE/cloudy-t-infra" "$SOT/gen-mcp-tpl.sh" --check >/dev/null 2>&1 && echo ok || echo drifted)" ok
 else
   echo "skip — container fork not found at $FORK"
 fi
@@ -323,7 +352,9 @@ fi
 # Content-compare the deployed copy against the SoT. Absent = skip (CI and the
 # container have no ~/.claude); present-and-different = the installer has not
 # run here, and `my-ai usage --daemon` is what repairs it.
-STATUSLINE_SOT="$SOT/../statusline"
+# The statusline and the engine registry stay in cloud-u-linux (the child that ships the my-ai binary).
+U_LINUX="${CLOUD_U_LINUX_REPO:-$REPO/../cloud-u-linux}/da_my-ai"
+STATUSLINE_SOT="$U_LINUX/data/statusline"
 CLAUDE_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 if [ -d "$STATUSLINE_SOT" ] && [ -d "$CLAUDE_DIR" ]; then
   stale=""
@@ -386,8 +417,11 @@ fi
 # legitimately carry MORE (cloud-infra-desktop ships the desktop tpl, stdio
 # extras and the mesh-direct endpoint included). What must never happen is a
 # derived server going missing or pointing somewhere else.
-DERIVE="$REPO/../cloud-t-infra/1_cloud-configs/dist/mcp.project.json"
-if [ -f "$DERIVE" ]; then
+DERIVE="$REPO/../cloudy-t-infra/1_cloud-configs/dist/mcp.project.json"
+ROUTER_ONLY=$(jq -r '.router.only // false' "$SOT/mcp-policy.json")
+if [ "$ROUTER_ONLY" = true ]; then
+  echo "skip — router only (#2110): repos ship the router, not the derived set (checked below)"
+elif [ -f "$DERIVE" ]; then
   behind=""; nrepo=0
   for f in "$GITBASE"/*/.mcp.json; do
     [ -f "$f" ] || continue
@@ -421,7 +455,12 @@ fi
 # and the other silently freezes. Declaring without checking is what makes the
 # freeze silent, so each declared key is compared to the deployed value.
 CJ="$SOT/claude-json.json"
-if [ -f "$CJ" ] && [ -f "$HOME/.claude.json" ]; then
+# A Claude Code cloud session (CLAUDE_CODE_REMOTE=true, the marker the c3 hooks use) is not a deploy target: its
+# ~/.claude.json is the hosted runtime's, no applier runs there, and Remote Control does not apply to it. Say so
+# instead of reporting a freeze; every other host (desktop, termux, a VM) is still compared.
+if [ "${CLAUDE_CODE_REMOTE:-}" = true ]; then
+  echo "skip — ~/.claude.json keys: Claude Code cloud session (not a deploy target of claude-json.json)"
+elif [ -f "$CJ" ] && [ -f "$HOME/.claude.json" ]; then
   unapplied=0
   for k in $(jq -r '.keys | keys[]' "$CJ"); do
     want=$(jq -c --arg k "$k" '.keys[$k]' "$CJ")
@@ -474,8 +513,8 @@ check "the archive trigger is NOT in settings.base.json" \
 # Every engine folder carries a manifest (name, trigger, inputs, outputs, run)
 # and a README, and is registered in core/src/engines.rs; every registry entry
 # has a folder. The Rust unit test asserts the same from inside cargo.
-ENG="$SOT/../../engines"
-REG="$SOT/../../core/src/engines.rs"
+ENG="$U_LINUX/engines"
+REG="$U_LINUX/core/src/engines.rs"
 if [ -d "$ENG" ]; then
   for d in "$ENG"/*/; do
     n="$(basename "$d")"
@@ -490,8 +529,15 @@ if [ -d "$ENG" ]; then
     "$(grep -c 'include_str!("../../engines/[a-z-]*/manifest.json")' "$REG")" \
     "$(find "$ENG" -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')"
   check "cloud-infra deploy-dotfiles.sh is a thin wrapper onto the dotfiles engine" \
-    "$(grep -c 'engines/dotfiles' "${CLOUD_INFRA_DIR:-$REPO/../cloud-t-infra}/9_others/src/deploy-dotfiles.sh" 2>/dev/null || echo 1)" 1
+    "$(grep -c 'engines/dotfiles' "${CLOUD_INFRA_DIR:-$REPO/../cloudy-t-infra}/9_others/src/deploy-dotfiles.sh" 2>/dev/null || echo 1)" 1
 fi
+
+# ── repo mirrors equal the SoT (drift guard) ─────────────────────────────────
+# check-mirrors.sh compares each sibling checkout that has _dotfiles/ byte for
+# byte with this SoT and requires every fleet MCP in its .mcp.json. CI runs it
+# against all repos in mirror-repos.txt (.github/workflows/mirror-drift.yml).
+check "every sibling repo mirror equals the SoT and its .mcp.json lists every fleet server" \
+  "$("$SOT/check-mirrors.sh" 2>&1 | grep -c '^DRIFT')" 0
 
 # ── MCP token budget: a default session loads <= 20k MCP tokens ──────────────
 # Owner rule. mcp-policy.json .tiers declares default (every session) vs opt-in
@@ -511,17 +557,20 @@ if [ -f "$SIZES" ] && jq -e '.tiers' "$POL" >/dev/null 2>&1; then
   check "default and opt-in tiers do not overlap" \
     "$(jq -r '[.tiers.default[] as $n | select(.tiers["opt-in"] | index($n))] | length' "$POL")" 0
   TIERED=$(jq -r '.tiers.default + .tiers["opt-in"] | .[]' "$POL")
-  DIST_ALL="$REPO/../cloud-t-infra/1_cloud-configs/dist/mcp.json"
+  DIST_ALL="$REPO/../cloudy-t-infra/1_cloud-configs/dist/mcp.json"
   if [ -f "$DIST_ALL" ]; then
     check "every derived MCP server is assigned a tier" \
       "$(jq -r --argjson t "$(printf '%s\n' $TIERED | jq -R . | jq -s .)" '[.mcpServers | keys[] | select(endswith("-mesh") | not) | select(. as $n | $t | index($n) | not)] | join(",")' "$DIST_ALL")" ""
   fi
-  PROJ="$REPO/../cloud-t-infra/1_cloud-configs/dist/mcp.project.json"
-  if [ -f "$PROJ" ]; then
-    check "generated project .mcp.json holds only default-tier servers" \
-      "$(jq -r --slurpfile p "$POL" '[.mcpServers | keys[] | select(. as $n | $p[0].tiers.default | index($n) | not)] | join(",")' "$PROJ")" ""
+  PROJ="$REPO/../cloudy-t-infra/1_cloud-configs/dist/mcp.project.json"
+  if [ -f "$PROJ" ] && [ "$(jq -r '.router.only // false' "$POL")" != true ]; then
+    # Rebrand #1450: until cloudy-t-infra's derive emits the new names, its project
+  # .mcp.json still carries the OLD default names; an alias of a default server
+  # (mcp-policy.json renames.aliases) counts as that server.
+  check "generated project .mcp.json holds only default-tier servers" \
+      "$(jq -r --slurpfile p "$POL" '[.mcpServers | keys[] | select(. as $n | ($p[0].tiers.default | index($n) | not) and ((($p[0].renames.aliases // {})[$n]) as $t | ($t == null) or (($p[0].tiers.default | index($t)) == null)))] | join(",")' "$PROJ")" ""
     check "generated project .mcp.json holds every default-tier server" \
-      "$(jq -r --slurpfile p "$POL" '. as $o | [$p[0].tiers.default[] | select($o.mcpServers[.] | not)] | join(",")' "$PROJ")" ""
+      "$(jq -r --slurpfile p "$POL" '. as $o | [$p[0].tiers.default[] | . as $d | select(($o.mcpServers[$d] | not) and ([($p[0].renames.aliases // {}) | to_entries[] | select(.value == $d and $o.mcpServers[.key]) ] | length == 0))] | join(",")' "$PROJ")" ""
   fi
   # Deployed repos: a server beyond the default tier must be declared opt-in.
   nonconf=""
@@ -536,6 +585,80 @@ if [ -f "$SIZES" ] && jq -e '.tiers' "$POL" >/dev/null 2>&1; then
   [ -n "$nonconf" ] && for b in $nonconf; do echo "     over-tier: $b"; done
 else
   check "MCP tiers and mcp-sizes.json are declared" no yes
+fi
+
+# ── #2110 router only: agents and repos load ONLY the fleet MCP router ───────
+# router_problems <policy> <settings> <agents dir> <.mcp.json...>: prints one line per violation.
+router_problems() {
+  local pol="$1" set="$2" ag="$3"; shift 3
+  local r; r=$(jq -r '.router.server' "$pol")
+  [ "$(jq -r '.router.only' "$pol")" = true ] || echo "policy: router.only is not true"
+  [ "$(jq -c '.tiers.default' "$pol")" = "[\"$r\"]" ] || echo "policy: default tier is not [$r]"
+  for b in $(jq -r '.router.backends[]' "$pol"); do
+    jq -e --arg b "$b" '.deniedMcpServers | map(.serverName) | index($b)' "$set" >/dev/null || echo "settings: backend $b not in deniedMcpServers"
+  done
+  jq -e --arg r "$r" '.deniedMcpServers | map(.serverName) | index($r) | not' "$set" >/dev/null || echo "settings: the router $r is denied"
+  for a in "$ag"/*.md; do
+    case "$a" in */README.md) continue;; esac
+    x=$(grep '^tools:' "$a" | grep -o 'mcp__[A-Za-z0-9_-]*' | grep -vx "mcp__$r")
+    [ -z "$x" ] || echo "agent $(basename "$a"): non-router MCP $x"
+    grep -q "^tools:.*mcp__$r" "$a" || echo "agent $(basename "$a"): does not load the router"
+    grep -q 'search_tools' "$a" || echo "agent $(basename "$a"): lacks the router search line"
+  done
+  for f in "$@"; do
+    [ -f "$f" ] || continue
+    [ "$(jq -c '.mcpServers|keys' "$f" 2>/dev/null)" = "[\"$r\"]" ] || echo "mcp: $f is not router-only: $(jq -c '.mcpServers|keys' "$f" 2>/dev/null)"
+  done
+}
+MCPS=("$REPO/.mcp.json")   # this repo + every mirror repo with a clone beside it (mirror-repos.txt)
+while read -r name alias _; do f="$GITBASE/${alias:-${name##*/}}/.mcp.json"; [ -f "$f" ] && [ "$f" != "$REPO/.mcp.json" ] && MCPS+=("$f"); done < <(grep -vE '^\s*(#|$)' "$SOT/mirror-repos.txt")
+real=$(router_problems "$SOT/mcp-policy.json" "$SOT/settings.project.json" "$SOT/agents" "${MCPS[@]}")
+check "router only: policy, deny list, every agent definition and every repo .mcp.json (${#MCPS[@]} files)" "$(printf '%s' "$real" | grep -c .)" 0
+[ -n "$real" ] && printf '%s\n' "$real" | head -20 | sed 's/^/     /'
+RW=$(mktemp -d); cp -r "$SOT/agents" "$RW/agents"; cp "$SOT/mcp-policy.json" "$SOT/settings.project.json" "$RW/"
+jq '.mcpServers["cloudy-all-mcp"]={type:"http",url:"x"}' <<<'{"mcpServers":{}}' > "$RW/ok.mcp.json"
+rmut() { # <label> <setup command run in $RW>
+  rm -rf "$RW/m"; mkdir -p "$RW/m"; cp -r "$RW/agents" "$RW/mcp-policy.json" "$RW/settings.project.json" "$RW/ok.mcp.json" "$RW/m/"
+  ( cd "$RW/m" && eval "$2" )
+  check "router-only mutant '$1' is caught" \
+    "$(router_problems "$RW/m/mcp-policy.json" "$RW/m/settings.project.json" "$RW/m/agents" "$RW/m/ok.mcp.json" | grep -c . | awk '{print ($1>0)?"caught":"missed"}')" caught
+}
+rmut "a backend added to a repo .mcp.json" 'jq ".mcpServers[\"cloud-infra-mcp\"]={type:\"http\",url:\"y\"}" ok.mcp.json > t && mv t ok.mcp.json'
+rmut "a backend dropped from deniedMcpServers" 'jq ".deniedMcpServers |= map(select(.serverName != \"cloudy-c3-mcp\"))" settings.project.json > t && mv t settings.project.json'
+rmut "a lean agent loads a backend MCP" 'sed -i "s/^tools: \(.*\)$/tools: \1, mcp__cloud-infra-mcp/" agents/explore.md'
+rmut "a lean agent loses the search line" 'sed -i "/search_tools/d" agents/build.md'
+rmut "router.only switched off" 'jq ".router.only=false" mcp-policy.json > t && mv t mcp-policy.json'
+rm -rf "$RW"
+
+# ── Agents Memory framework (#2098): the schema, the am tool, its hooks, its byte copies ──
+AMD="$SOT/agents-memory"
+check "memory.schema.json is valid JSON with every top-level section" \
+  "$(jq -r '[.store,.scopes,.types,.expiry,.statuses,.frontmatter,.sensitivity,.budgets,.writers,.lifecycle,.lint,.api,.semantic,.hooks] | map(type=="object") | all' "$AMD/memory.schema.json" 2>/dev/null)" true
+check "am tests (migration, writer matrix, lint, lifecycle, sealed tier, parity, fragment) are green" \
+  "$(bash "$AMD/tests/test-am.sh" >/dev/null 2>&1 && echo yes || echo no)" yes
+check "every am mutant is killed by the tests" \
+  "$(bash "$AMD/tests/mutants.sh" >/dev/null 2>&1 && echo yes || echo no)" yes
+check "the memory plugin fragment is rendered from the schema (am fragment)" \
+  "$(node "$AMD/am.mjs" fragment | cmp -s - "$SOT/cloud-marketplace/memory-system-cloud-ai-plugin/scripts/hooks-fragments/memory-system.md" && echo yes || echo no)" yes
+check "settings.project.json wires memory-session-start and memory-stop-push exactly once" \
+  "$(jq -r '[.hooks.SessionStart[].hooks[].command | select(test("memory-session-start.sh"))] + [.hooks.Stop[].hooks[].command | select(test("memory-stop-push.sh"))] | length' "$SOT/settings.project.json")" 2
+check "the c3-infra plugin manifest wires both memory hooks" \
+  "$(grep -c 'memory-session-start.sh\|memory-stop-push.sh' "$SOT/cloud-marketplace/c3-infra/hooks/hooks.json")" 2
+CTR="${CONTAINERS_DIR:-$REPO/../cloudy-u-containers}"
+if [ -d "$CTR/_shared" ]; then
+  for pair in "memory.schema.json:_shared/memory.schema.json" "memory.schema.json:infra-ai_am-api/src/code/memory.schema.json" "am.mjs:infra-ai_am-api/src/code/am.mjs"; do
+    check "cloudy-u-containers ${pair#*:} is a byte copy of agents-memory/${pair%%:*}" \
+      "$(cmp -s "$AMD/${pair%%:*}" "$CTR/${pair#*:}" && echo yes || echo no)" yes
+  done
+else
+  echo "skip — no cloudy-u-containers clone beside this repo for the am byte-copy checks"
+fi
+MEMR="${AM_ROOT:-$REPO/../cloud-me-pvt-my-ai}"
+if [ -x "$MEMR/4___ASSETS___/4.1.Bin/check-memory-framework.sh" ]; then
+  check "the memory repo passes its framework guard (lint, index in sync, parity, ledger, caps)" \
+    "$(AM_CLI="$AMD/am" bash "$MEMR/4___ASSETS___/4.1.Bin/check-memory-framework.sh" >/dev/null 2>&1 && echo yes || echo no)" yes
+else
+  echo "skip — no cloud-me-pvt-my-ai checkout with the framework guard beside this repo"
 fi
 
 # ── built-in tools nobody uses are denied (tool schemas cost tokens) ─────────
