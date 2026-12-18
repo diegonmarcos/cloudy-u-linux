@@ -1,11 +1,11 @@
 {
   "version": "latest",
   "aarch64-linux": {
-    "my-ai":      "sha256-RUif7Gg+f6LJ4ZEQd6IfA2l1MCugFZ/CqM63lx9vDKw=",
-    "my-ai-dash": "sha256-aXQpHcecqY8BJrlXfNOmJ050Fp/IJZbgP5CdgMPBZLI="
+    "my-ai":      "sha256-O/gfoovLgkIqEn1I9PMYoRcRdTpTcLyylYfIga85Z1o=",
+    "my-ai-dash": "sha256-QeWxpm5hh1QiSJg469jg7OyCgWMO9RDVKllH0aYMghM="
   },
   "x86_64-linux": {
-    "my-ai":      "sha256-8TNM+H9RuOa7IxGFORjKP5GKX7X7bgYAmjpaAuTPObI=",
-    "my-ai-dash": "sha256-1SWcXy1KJfu6cUqeHxyW3yn6ADg7kQjlj00wYAciZXs="
+    "my-ai":      "sha256-Nmt76SrvOyFVGvZkeM7/v5Wh2gpnI9OSC1BbxYFb4/w=",
+    "my-ai-dash": "sha256-cSrS8F3G/zlWdG75uf7UWVuy28k4C8HE7JOXby0m5VI="
   }
 }
