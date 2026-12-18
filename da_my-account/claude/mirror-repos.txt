@@ -2,9 +2,9 @@
 # check-mirrors.sh). One repo per line: <github-name> [<clone-dir-name>]; the second column
 # is only for a local clone that keeps an older folder name.
 # A repo with no _dotfiles/apps/src gets the minimal skeleton from bootstrap/ on its first run.
-# HELD (not listed, with the reason):
-#   diegonmarcos (GitHub profile repo), diegonmarcos.github.io (Pages site): public web-facing,
-#     the push was refused by the session permission check.
+# HELD: none. diegonmarcos (GitHub profile repo) and diegonmarcos.github.io (Pages site) were held
+#   because they are public; 2026-12-16 owner decision (#2132): the Claude setup is not private,
+#   only tokens are, so the hold is lifted and both are listed below (a leak scan gates each push).
 # Archived z-archived_* repos are out of scope.
 # 2026-12-14 (decision 39): cloudy-t-infra is listed again; the hold is lifted with the hub
 #   healthy and a fleet home-manager ship approved. A push that touches _dotfiles/apps/src/**
@@ -70,3 +70,5 @@ git-repos-master
 _git-lfs____
 _front-html___
 lib-chronos
+diegonmarcos
+diegonmarcos.github.io
