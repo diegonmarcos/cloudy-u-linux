@@ -1,0 +1,20 @@
+# The repo-scoped copies of settings.project.json (verbatim), relative to a repo root. ONE declaration, read by
+# deploy-all.sh (regenerates every copy that exists; --check) and test-claude-sot.sh (every existing copy is verbatim).
+# Second column skip-ci: the copy sits inside an app source tree that a ship workflow watches, so the commit that
+# refreshes it carries [skip ci] (a settings refresh must never start a ship).
+.claude/settings.json
+_dotfiles/apps/src/claude/settings.json
+_dotfiles/apps/dist/dotfiles/claude/settings.json
+0_apps/src/claude/settings.json
+0_apps/dist/dotfiles/claude/settings.json
+4___ASSETS___/4.2.Config/claude/settings.json
+ac_cloud-vault/.claude/settings.json skip-ci
+da_dtk/.claude/settings.json
+da_dtk/0_apps/src/claude/settings.json
+da_dtk/0_apps/dist/dotfiles/claude/settings.json
+da_dtk/_dotfiles/apps/src/claude/settings.json
+da_dtk/_dotfiles/apps/dist/dotfiles/claude/settings.json
+others/0_apps/src/claude/settings.json
+others/0_apps/dist/dotfiles/claude/settings.json
+others/_dotfiles/apps/src/claude/settings.json
+others/_dotfiles/apps/dist/dotfiles/claude/settings.json

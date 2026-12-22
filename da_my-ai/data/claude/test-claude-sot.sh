@@ -243,16 +243,8 @@ check "every repo-scoped mirror agrees with the SoT ($(printf '%s' "$mirrors" | 
 # and every 2026-10-09 rule, because they agreed on the three sampled keys. It
 # also never looked at 0_apps/src/ or dist/ (its find stops at depth 4). Since
 # settings.project.json became the file deployed unchanged, equality is the
-# right test. The nested paths are the ones repos.json:fleet_files refreshes
-# (clone.sh --sync); an absent path is skipped, a differing one is drift.
-COPIES=".claude/settings.json _dotfiles/apps/src/claude/settings.json _dotfiles/apps/dist/dotfiles/claude/settings.json
-0_apps/src/claude/settings.json 0_apps/dist/dotfiles/claude/settings.json
-4___ASSETS___/4.2.Config/claude/settings.json
-ac_cloud-vault/.claude/settings.json
-da_dtk/.claude/settings.json da_dtk/0_apps/src/claude/settings.json da_dtk/0_apps/dist/dotfiles/claude/settings.json
-da_dtk/_dotfiles/apps/src/claude/settings.json da_dtk/_dotfiles/apps/dist/dotfiles/claude/settings.json
-others/0_apps/src/claude/settings.json others/0_apps/dist/dotfiles/claude/settings.json
-others/_dotfiles/apps/src/claude/settings.json others/_dotfiles/apps/dist/dotfiles/claude/settings.json"
+# right test. The paths are declared in settings-copies.txt; an absent path is skipped, a differing one is drift.
+COPIES=$(awk '!/^[[:space:]]*(#|$)/{print $1}' "$SOT/settings-copies.txt")   # the declaration deploy-all.sh regenerates from
 vchecked=0; vdrift=""
 for repo in "$GITBASE"/*/; do
   repo=${repo%/}
