@@ -661,6 +661,14 @@ else
   echo "skip — no cloud-me-pvt-my-ai checkout with the framework guard beside this repo"
 fi
 
+# ── usage beacon session heartbeat (#2219): behaviour against a fake endpoint, and the wiring ──
+check "ai-usage-post.sh heartbeat tests (fake endpoint) are green" \
+  "$(bash "$SOT/cloud-marketplace/c3-infra/hooks/tests/usage-heartbeat.sh" >/dev/null 2>&1 && echo yes || echo no)" yes
+for hf in settings.project.json cloud-marketplace/c3-infra/hooks/hooks.json; do
+  check "$hf wires ai-usage-post.sh on each session event" \
+    "$(jq -r '[.hooks[("SessionStart","UserPromptSubmit","Stop","SessionEnd")] | [.[].hooks[].command | select(test("ai-usage-post.sh"))] | length] | join(",")' "$SOT/$hf")" "1,1,1,1"
+done
+
 # ── built-in tools nobody uses are denied (tool schemas cost tokens) ─────────
 DENY_TOOLS="Artifact ArtifactComments ArtifactData DesignSync Workflow CronCreate CronDelete CronList ScheduleWakeup EnterPlanMode ExitPlanMode EnterWorktree ExitWorktree TaskCreate TaskGet TaskList TaskUpdate NotebookEdit ReportFindings ShowOnboardingRolePicker SearchSkills SuggestSkills ListSkills SearchPlugins SuggestPluginInstall ListPlugins SearchMcpRegistry SuggestConnectors ListConnectors"
 KEEP_TOOLS="Bash Read Edit Write Glob Grep WebFetch WebSearch Skill AskUserQuestion Agent SendMessage ListAgents TaskStop Monitor ReadNotifications PushNotification SendUserFile ToolSearch"

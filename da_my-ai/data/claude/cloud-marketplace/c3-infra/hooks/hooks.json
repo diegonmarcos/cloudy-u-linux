@@ -29,11 +29,19 @@
     "SessionStart": [
       { "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/backlog-session-start.sh", "timeout": 20 },
                    { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/relay-inbox.sh", "timeout": 5 },
-                   { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/memory-session-start.sh", "timeout": 25 } ] }
+                   { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/memory-session-start.sh", "timeout": 25 },
+                   { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/ai-usage-post.sh", "timeout": 5 } ] }
     ],
     "Stop": [
       { "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/backlog-stop-push.sh", "timeout": 90 },
-                   { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/memory-stop-push.sh", "timeout": 90 } ] }
+                   { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/memory-stop-push.sh", "timeout": 90 },
+                   { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/ai-usage-post.sh", "timeout": 5 } ] }
+    ],
+    "UserPromptSubmit": [
+      { "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/ai-usage-post.sh", "timeout": 5 } ] }
+    ],
+    "SessionEnd": [
+      { "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/ai-usage-post.sh", "timeout": 5 } ] }
     ]
   }
 }
