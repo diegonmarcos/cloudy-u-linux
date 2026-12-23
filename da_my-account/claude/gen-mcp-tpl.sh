@@ -314,6 +314,12 @@ for plat, rules in pol["platforms"].items():
         servers.update(stdio)
     if rules.get("url_mode") == "mesh":
         for name in list(servers):
+            if name in pol.get("direct_http", {}):
+                # #2217 a policy.direct_http entry is already the mesh url, by declaration, and wins over the
+                # fleet's build-<name>.json: cloud-vault-mcp is declared on :3111, where nothing listens since
+                # its tools moved into cloudy-apps-drive-mcp (:3109, bf3bd5c); the lookup gave goose and hermes
+                # the dead port while claude-api (no url_mode) already had the direct_http one.
+                continue
             m = mesh_url(name)
             if m:  # None -> keep the already-resolved url (proxy or direct_http)
                 servers[name] = collections.OrderedDict(

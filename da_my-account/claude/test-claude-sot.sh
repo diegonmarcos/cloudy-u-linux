@@ -377,6 +377,36 @@ if [ -d "$CU" ] && [ -f "$CI_DIR/1_cloud-configs/dist/mcp.json" ]; then
   check "the real generator on the same copies passes" \
     "$(cp "$SOT/gen-mcp-tpl.sh" "$MUT/sot/"; GIT_BASE="$MUT/gb" CLOUD_INFRA_DIR="$CI_DIR" bash "$MUT/sot/gen-mcp-tpl.sh" --check >/dev/null 2>&1 && echo ok || echo drifted)" ok
   rm -rf "$MUT"
+  # 4. a policy.direct_http entry is the mesh url by declaration and wins over the build-<name>.json lookup
+  #    of a url_mode mesh platform (cloud-vault-mcp is declared on :3111, where nothing listens; its tools
+  #    are served by cloudy-apps-drive-mcp :3109). Every direct_http name in a mesh region carries exactly
+  #    the direct_http url, and a generator without that rule fails --check on the same copies.
+  region_url() { # <file> <server>: the url/uri of one server inside the generated region
+    awk -v n="$2" '/BEGIN GENERATED MCP SERVERS/{f=1;next} /END GENERATED MCP SERVERS/{f=0} f && $1==n":"{s=1;next} f && s && /^ *[a-z0-9-]+:$/{s=0} f && s && $1~/^(url|uri):$/{print $2; exit}' "$1"
+  }
+  for plat in $(jq -r '.platforms|to_entries[]|select(.value.url_mode=="mesh")|.key' "$SOT/mcp-policy.json"); do
+    out="$GITBASE/$(jq -r --arg p "$plat" '.platforms[$p].output' "$SOT/mcp-policy.json")"
+    for name in $(jq -r '.direct_http|keys[]' "$SOT/mcp-policy.json"); do
+      got=$(region_url "$out" "$name")
+      [ -n "$got" ] || continue # the platform does not carry this name (alias opt-out or filter)
+      check "$plat: $name keeps its direct_http url" "$got" "$(jq -r --arg n "$name" '.direct_http[$n].url' "$SOT/mcp-policy.json")"
+    done
+  done
+  check "the hermes region carries cloud-vault-mcp (the direct_http guard has something to check)" \
+    "$(region_url "$GITBASE/$(jq -r '.platforms["container-hermes"].output' "$SOT/mcp-policy.json")" cloud-vault-mcp)" "http://10.0.0.6:3109/mcp"
+  MUT=$(mktemp -d); mkdir -p "$MUT/sot" "$MUT/gb"
+  cp "$SOT/gen-mcp-tpl.sh" "$SOT/mcp-policy.json" "$MUT/sot/"
+  [ -f "$SOT/mcp-sizes.json" ] && cp "$SOT/mcp-sizes.json" "$MUT/sot/"
+  for plat in container container-goose container-hermes; do
+    rel=$(jq -r --arg p "$plat" '.platforms[$p].output' "$SOT/mcp-policy.json"); mkdir -p "$MUT/gb/$(dirname "$rel")"; cp "$GITBASE/$rel" "$MUT/gb/$rel"
+  done
+  sed -i '/            if name in pol.get("direct_http", {}):/{N;s/\n.*//;s/.*/            if False:/}' "$MUT/sot/gen-mcp-tpl.sh"
+  check "the direct_http mutant is really a mutant" "$(grep -c '            if name in pol.get("direct_http", {}):' "$MUT/sot/gen-mcp-tpl.sh")" 0
+  check "a generator that lets build-<name>.json override direct_http fails --check" \
+    "$(GIT_BASE="$MUT/gb" CLOUD_INFRA_DIR="$CI_DIR" bash "$MUT/sot/gen-mcp-tpl.sh" --check >/dev/null 2>&1 && echo passed || echo failed)" failed
+  check "the real generator on the same copies passes --check" \
+    "$(cp "$SOT/gen-mcp-tpl.sh" "$MUT/sot/"; GIT_BASE="$MUT/gb" CLOUD_INFRA_DIR="$CI_DIR" bash "$MUT/sot/gen-mcp-tpl.sh" --check >/dev/null 2>&1 && echo ok || echo drifted)" ok
+  rm -rf "$MUT"
 else
   echo "skip — #2217 alias guards need cloudy-u-containers and cloudy-t-infra beside this repo"
 fi
