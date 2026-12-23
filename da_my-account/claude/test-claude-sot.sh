@@ -402,10 +402,16 @@ if [ -d "$CU" ] && [ -f "$CI_DIR/1_cloud-configs/dist/mcp.json" ]; then
   done
   sed -i '/            if name in pol.get("direct_http", {}):/{N;s/\n.*//;s/.*/            if False:/}' "$MUT/sot/gen-mcp-tpl.sh"
   check "the direct_http mutant is really a mutant" "$(grep -c '            if name in pol.get("direct_http", {}):' "$MUT/sot/gen-mcp-tpl.sh")" 0
-  check "a generator that lets build-<name>.json override direct_http fails --check" \
-    "$(GIT_BASE="$MUT/gb" CLOUD_INFRA_DIR="$CI_DIR" bash "$MUT/sot/gen-mcp-tpl.sh" --check >/dev/null 2>&1 && echo passed || echo failed)" failed
-  check "the real generator on the same copies passes --check" \
-    "$(cp "$SOT/gen-mcp-tpl.sh" "$MUT/sot/"; GIT_BASE="$MUT/gb" CLOUD_INFRA_DIR="$CI_DIR" bash "$MUT/sot/gen-mcp-tpl.sh" --check >/dev/null 2>&1 && echo ok || echo drifted)" ok
+  hermes_rel=$(jq -r '.platforms["container-hermes"].output' "$SOT/mcp-policy.json")
+  vault_url=$(jq -r '.direct_http["cloud-vault-mcp"].url' "$SOT/mcp-policy.json")
+  GIT_BASE="$MUT/gb" CLOUD_INFRA_DIR="$CI_DIR" bash "$MUT/sot/gen-mcp-tpl.sh" >/dev/null 2>&1 || true
+  check "the direct_http guard catches a generator that lets build-<name>.json override direct_http" \
+    "$(got=$(region_url "$MUT/gb/$hermes_rel" cloud-vault-mcp); [ -n "$got" ] && [ "$got" != "$vault_url" ] && echo caught || echo "missed ($got)")" caught
+  cp "$SOT/gen-mcp-tpl.sh" "$MUT/sot/"
+  GIT_BASE="$MUT/gb" CLOUD_INFRA_DIR="$CI_DIR" bash "$MUT/sot/gen-mcp-tpl.sh" >/dev/null 2>&1 || true
+  check "the real generator on the same copies gives hermes the direct_http vault url" "$(region_url "$MUT/gb/$hermes_rel" cloud-vault-mcp)" "$vault_url"
+  check "the real generator's output equals the committed one" \
+    "$(cmp -s "$MUT/gb/$hermes_rel" "$GITBASE/$hermes_rel" && echo same || echo differs)" same
   rm -rf "$MUT"
 else
   echo "skip — #2217 alias guards need cloudy-u-containers and cloudy-t-infra beside this repo"
