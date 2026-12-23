@@ -80,6 +80,8 @@ is_public() { node -e 'const m=JSON.parse(require("fs").readFileSync(process.arg
 # INJECT_HEADER: this script now lives in cloud-u-linux (my-ai engine `dotfiles`)
 # while inject-header.sh stays in cloud-infra; cloud-infra's wrapper sets it.
 INJECT="${INJECT_HEADER:-$(cd "$(dirname "$0")" && pwd)/inject-header.sh}"
+# Run directly (deploy-all.sh), not through the repo's wrapper: use the repo's own injector, or a re-render strips the banners.
+[ -f "$INJECT" ] || INJECT="$REPO_ROOT/9_others/src/inject-header.sh"
 stamp_or_copy() { # <src> <dest> <key>  (src may be a dir)
     if is_public "$3" && [ -f "$INJECT" ]; then
         if [ -d "$1" ]; then mode=tree; else mode=file; fi

@@ -628,6 +628,18 @@ else
   check "MCP tiers and mcp-sizes.json are declared" no yes
 fi
 
+# ── engine: a repo that owns a banner injector keeps its banners when the engine is run without its wrapper ──
+EW=$(mktemp -d)
+mkdir -p "$EW/_dotfiles/apps/src/githooks" "$EW/9_others/src"
+printf '%s\n' '{"targets":{},"public_targets":{"githooks":".githooks"}}' > "$EW/_dotfiles/apps/src/manifest.json"
+printf '#!/bin/sh\nexit 0\n' > "$EW/_dotfiles/apps/src/githooks/pre-push"
+printf '%s\n' 'mkdir -p "$3"; for f in "$2"/*; do { head -1 "$f"; echo "# GENERATED"; tail -n +2 "$f"; } > "$3/${f##*/}"; done' > "$EW/9_others/src/inject-header.sh"
+erun() { (cd "$EW" && env -u INJECT_HEADER sh "$SOT/engine/deploy-dotfiles.sh" >/dev/null 2>&1); }
+erun; cp "$EW/.githooks/pre-push" "$EW/first"; erun
+check "engine: the repo's injector stamps the banner" "$(grep -c '^# GENERATED$' "$EW/.githooks/pre-push")" 1
+check "engine: a re-run leaves the stamped file byte-identical" "$(cmp -s "$EW/first" "$EW/.githooks/pre-push" && echo yes || echo no)" yes
+rm -rf "$EW"
+
 # ── #2110 router only: agents and repos load ONLY the fleet MCP router ───────
 # router_problems <policy> <settings> <agents dir> <.mcp.json...>: prints one line per violation.
 router_problems() {
