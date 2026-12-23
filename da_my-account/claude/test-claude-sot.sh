@@ -678,7 +678,9 @@ mkdir -p "$EW/_dotfiles/apps/src/githooks" "$EW/9_others/src"
 printf '%s\n' '{"targets":{},"public_targets":{"githooks":".githooks"}}' > "$EW/_dotfiles/apps/src/manifest.json"
 printf '#!/bin/sh\nexit 0\n' > "$EW/_dotfiles/apps/src/githooks/pre-push"
 printf '%s\n' 'mkdir -p "$3"; for f in "$2"/*; do { head -1 "$f"; echo "# GENERATED"; tail -n +2 "$f"; } > "$3/${f##*/}"; done' > "$EW/9_others/src/inject-header.sh"
-erun() { (cd "$EW" && env -u INJECT_HEADER sh "$SOT/engine/deploy-dotfiles.sh" >/dev/null 2>&1); }
+# the SoT has engine/; the cloud-u-linux child mirror (where lint-pipeline runs this test) carries its copy beside data/ (deploy-all.sh sync_engine)
+ENG="$SOT/engine/deploy-dotfiles.sh"; [ -f "$ENG" ] || ENG="$SOT/../../engines/dotfiles/deploy-dotfiles.sh"
+erun() { (cd "$EW" && env -u INJECT_HEADER sh "$ENG" >/dev/null 2>&1); }
 erun; cp "$EW/.githooks/pre-push" "$EW/first"; erun
 check "engine: the repo's injector stamps the banner" "$(grep -c '^# GENERATED$' "$EW/.githooks/pre-push")" 1
 check "engine: a re-run leaves the stamped file byte-identical" "$(cmp -s "$EW/first" "$EW/.githooks/pre-push" && echo yes || echo no)" yes
