@@ -20,6 +20,12 @@
         ]
       },
       {
+        "matcher": "Bash|mcp__cloudy-all-mcp__call_tool",
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/no-env-dump.sh", "timeout": 10 }
+        ]
+      },
+      {
         "matcher": "AskUserQuestion",
         "hooks": [
           { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/owner-auto-answer.sh", "timeout": 5 }
