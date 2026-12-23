@@ -90,7 +90,7 @@ END_GEN = "END GENERATED MCP SERVERS"
 auth_host = pol["auth_host"]
 
 
-def http_set(auth, filter_names=None, direct=True):
+def http_set(auth, filter_names=None, direct=True, aliases=True):
     servers = collections.OrderedDict()
     for name in sorted(dist):
         if name.endswith("-mesh"):
@@ -101,6 +101,8 @@ def http_set(auth, filter_names=None, direct=True):
             continue
         if filter_names is not None and name not in filter_names:
             continue
+        if not aliases and name in pol.get("renames", {}).get("map", {}):
+            continue  # #2217 a #1450 new name of a server this platform already has (see `aliases` below)
         if not direct and name in pol.get("direct_http", {}):
             continue  # mesh-only (10.0.0.6) server, opted out below
         src = dist[name]
@@ -114,11 +116,16 @@ def http_set(auth, filter_names=None, direct=True):
     for name, entry in (pol.get("direct_http", {}) if direct else {}).items():
         if filter_names is not None and name not in filter_names:
             continue
+        if not aliases and name in pol.get("renames", {}).get("map", {}):
+            continue
         servers[name] = entry
     # MCP rebrand (#1450): new-name entries next to the old ones (aliases for one
     # release), from mcp-policy.json renames.map. A direct (mesh IP) old entry
     # keeps its url; `mesh` overrides it for the merged apps-drive server.
-    for new, spec in pol.get("renames", {}).get("map", {}).items():
+    # #2217 a platform that declares `aliases: false` (the bearer-less mesh containers and the lean
+    # claude-api runner) gets no alias entries: an alias is a second name for a server it already has,
+    # and its derived url is the public proxy, which a client without a bearer cannot pass.
+    for new, spec in (pol.get("renames", {}).get("map", {}) if aliases else {}).items():
         if new.startswith("_") or spec["from"] not in servers or new in servers:
             continue
         old = servers[spec["from"]]
@@ -155,6 +162,17 @@ def mesh_url(name):
     if not svc or not svc.get("ip") or not port:
         return None
     return f"http://{svc['ip']}:{port}/mcp"
+
+
+MESH_SUFFIX = ".mesh.diegonmarcos.com"
+
+
+def mesh_resolved(url):
+    """True for a plain-http url on the WireGuard mesh: a 10.x address or a *.mesh.diegonmarcos.com name."""
+    import urllib.parse
+    u = urllib.parse.urlsplit(url)
+    host = u.hostname or ""
+    return u.scheme == "http" and (host.startswith("10.") or host.endswith(MESH_SUFFIX))
 
 
 def render_region(plat, rules, servers, catalogue=None):
@@ -290,7 +308,8 @@ for plat, rules in pol["platforms"].items():
         if unknown:
             raise SystemExit(f"{plat}: filter names not in the derived set: {unknown}")
 
-    servers = http_set(rules.get("auth_header", pol["auth_header"]), filter_names, rules.get("direct_http", True))
+    servers = http_set(rules.get("auth_header", pol["auth_header"]), filter_names, rules.get("direct_http", True),
+                       rules.get("aliases", True))
     if rules.get("stdio"):
         servers.update(stdio)
     if rules.get("url_mode") == "mesh":
@@ -300,6 +319,14 @@ for plat, rules in pol["platforms"].items():
                 servers[name] = collections.OrderedDict(
                     [("type", servers[name].get("type", "http")), ("url", m)])
     counts.append(len(servers))
+    # #2217 a platform that declares `bearer: false` carries no token: every url it is given (registered
+    # or names-only) must be mesh-resolved, never the public proxy (each would answer 401/403).
+    if rules.get("bearer", True) is False:
+        public = sorted(f"{n}={e.get('url', '')}" for n, e in servers.items() if not mesh_resolved(e.get("url", "")))
+        if public:
+            print(f"::error::{plat}: declares bearer false but would be given non-mesh urls: {', '.join(public)}",
+                  file=sys.stderr)
+            sys.exit(1)
 
     # Cap enforced here, above the format branch: goose-yaml and hermes-yaml
     # `continue` below, so a check placed after them would silently exempt
@@ -323,6 +350,11 @@ for plat, rules in pol["platforms"].items():
               f"{baseline} baseline — it got WORSE. Registered: "
               f"{', '.join(f'{n}={measured.get(n,0)}' for n in registered)}.",
               file=sys.stderr)
+        sys.exit(1)
+    ceiling = rules.get("max_projected_tokens")
+    if ceiling is not None and projected > ceiling:
+        print(f"::error::{plat}: MCP exposure {projected} tokens exceeds this platform's declared "
+              f"max_projected_tokens {ceiling} (the lean-agent budget).", file=sys.stderr)
         sys.exit(1)
     servers = registered
 

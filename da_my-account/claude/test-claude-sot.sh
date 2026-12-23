@@ -332,6 +332,55 @@ else
   echo "skip — container fork not found at $FORK"
 fi
 
+# ── #2217 the bearer-less and lean container platforms get no alias servers ─
+# mcp-policy.json declares `aliases: false` for the three container platforms (claude-api, goose,
+# hermes) and `bearer: false` for goose and hermes. Three proofs, each against the committed outputs
+# in cloudy-u-containers (skipped when that checkout or cloudy-t-infra is absent):
+#   1. no bearer-less region holds a url that is not mesh-resolved (http on 10.x or *.mesh.diegonmarcos.com),
+#      and the guard itself flags a planted public url;
+#   2. the claude-api runner's projected exposure stays within its declared max_projected_tokens, and
+#      that ceiling is not above 41,686 (its budget before the #2217 MCP fix);
+#   3. a mutant generator that re-emits the aliases fails its own run.
+CU="$GITBASE/cloudy-u-containers"; CI_DIR="$GITBASE/cloudy-t-infra"
+if [ -d "$CU" ] && [ -f "$CI_DIR/1_cloud-configs/dist/mcp.json" ]; then
+  public_urls() { # <file>: urls between the generated-region markers that are not mesh-resolved
+    awk '/BEGIN GENERATED MCP SERVERS/{f=1;next} /END GENERATED MCP SERVERS/{f=0} f' "$1" |
+      grep -oE '(url|uri): *[^ ]+' | sed -E 's/^(url|uri): *//' |
+      grep -vE '^http://(10\.[0-9.]+|[a-z0-9.-]+\.mesh\.diegonmarcos\.com)(:[0-9]+)?/' || true
+  }
+  for plat in $(jq -r '.platforms|to_entries[]|select(.value.bearer==false)|.key' "$SOT/mcp-policy.json"); do
+    out="$GITBASE/$(jq -r --arg p "$plat" '.platforms[$p].output' "$SOT/mcp-policy.json")"
+    check "$plat: no url without a bearer leaves the mesh" "$(public_urls "$out" | grep -c . || true)" 0
+  done
+  planted=$(mktemp); printf '%s\n' '# ══ BEGIN GENERATED MCP SERVERS ══' '  x:' '    url: https://c3-pvt.diegonmarcos.com/x/mcp' '  y:' '    uri: http://10.0.0.6:3113/mcp' '# ══ END GENERATED MCP SERVERS ══' > "$planted"
+  check "the mesh guard flags a planted public url (and only it)" "$(public_urls "$planted")" "https://c3-pvt.diegonmarcos.com/x/mcp"
+  rm -f "$planted"
+  ceiling=$(jq -r '.platforms.container.max_projected_tokens // empty' "$SOT/mcp-policy.json")
+  check "claude-api declares a lean-agent ceiling no higher than 41686" "$([ -n "$ceiling" ] && [ "$ceiling" -le 41686 ] && echo ok || echo "$ceiling")" ok
+  tpl="$GITBASE/$(jq -r '.platforms.container.output' "$SOT/mcp-policy.json")"
+  proj=$(jq -r '._exposure.projected_tokens' "$tpl" 2>/dev/null)
+  check "claude-api's projected exposure is within its ceiling" "$([ -n "$proj" ] && [ -n "$ceiling" ] && [ "$proj" -le "$ceiling" ] && echo ok || echo "$proj > $ceiling")" ok
+  for plat in container container-goose container-hermes; do
+    check "$plat declares aliases false" "$(jq -r --arg p "$plat" '.platforms[$p].aliases' "$SOT/mcp-policy.json")" false
+  done
+  # 3. the mutant: the generator with the alias opt-out ignored, run on a scratch copy of the outputs
+  MUT=$(mktemp -d); mkdir -p "$MUT/sot" "$MUT/gb"
+  cp "$SOT/gen-mcp-tpl.sh" "$SOT/mcp-policy.json" "$MUT/sot/"
+  [ -f "$SOT/mcp-sizes.json" ] && cp "$SOT/mcp-sizes.json" "$MUT/sot/"
+  for plat in container container-goose container-hermes; do
+    rel=$(jq -r --arg p "$plat" '.platforms[$p].output' "$SOT/mcp-policy.json"); mkdir -p "$MUT/gb/$(dirname "$rel")"; cp "$GITBASE/$rel" "$MUT/gb/$rel"
+  done
+  sed -i 's/                       rules.get("aliases", True))/                       True)/' "$MUT/sot/gen-mcp-tpl.sh"
+  check "the alias mutant is really a mutant" "$(grep -c 'rules.get("aliases", True)' "$MUT/sot/gen-mcp-tpl.sh")" 0
+  check "a generator that re-emits the aliases fails" \
+    "$(GIT_BASE="$MUT/gb" CLOUD_INFRA_DIR="$CI_DIR" bash "$MUT/sot/gen-mcp-tpl.sh" >/dev/null 2>&1 && echo passed || echo failed)" failed
+  check "the real generator on the same copies passes" \
+    "$(cp "$SOT/gen-mcp-tpl.sh" "$MUT/sot/"; GIT_BASE="$MUT/gb" CLOUD_INFRA_DIR="$CI_DIR" bash "$MUT/sot/gen-mcp-tpl.sh" --check >/dev/null 2>&1 && echo ok || echo drifted)" ok
+  rm -rf "$MUT"
+else
+  echo "skip — #2217 alias guards need cloudy-u-containers and cloudy-t-infra beside this repo"
+fi
+
 # ── the deployed statusline assets match the SoT ─────────────────────────────
 # The status line is owned by the my-ai BINARY: statusline_assets.rs embeds
 # data/statusline/ and install() writes it into ~/.claude on every daemon start,
