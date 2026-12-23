@@ -392,6 +392,14 @@ if [ -d "$CU" ] && [ -f "$CI_DIR/1_cloud-configs/dist/mcp.json" ]; then
       check "$plat: $name keeps its direct_http url" "$got" "$(jq -r --arg n "$name" '.direct_http[$n].url' "$SOT/mcp-policy.json")"
     done
   done
+  # 5. a retired server (policy.retired) is in no alias-less region, and the entry that serves its tools is.
+  for plat in container-goose container-hermes; do
+    out="$GITBASE/$(jq -r --arg p "$plat" '.platforms[$p].output' "$SOT/mcp-policy.json")"
+    for name in $(jq -r '.retired|keys[]' "$SOT/mcp-policy.json"); do
+      check "$plat: retired $name is not listed" "$(region_url "$out" "$name")" ""
+      check "$plat: the replacement of $name is listed" "$([ -n "$(region_url "$out" "$(jq -r --arg n "$name" '.retired[$n]' "$SOT/mcp-policy.json")")" ] && echo ok || echo missing)" ok
+    done
+  done
   check "the hermes region carries cloud-vault-mcp (the direct_http guard has something to check)" \
     "$(region_url "$GITBASE/$(jq -r '.platforms["container-hermes"].output' "$SOT/mcp-policy.json")" cloud-vault-mcp)" "http://10.0.0.6:3109/mcp"
   MUT=$(mktemp -d); mkdir -p "$MUT/sot" "$MUT/gb"

@@ -164,6 +164,10 @@
       "cloud-cgc-pvt-mcp": "cloud-me-cgc-pvt-mcp"
     }
   },
+  "_doc_retired": "Servers whose container is retired (build.json ship_hold) while their routes stay declared, so the derived set still names them. A platform with `aliases: false` (the mesh containers and claude-api) gets no entry for them: each value is the entry that platform already has for the same tools. A mesh client listing one only logs 'connection refused'.",
+  "retired": {
+    "cloud-mattermost-mcp": "cloud-mail-mcp"
+  },
   "direct_http": {
     "cloud-me-cgc-pvt-mcp": {
       "type": "http",

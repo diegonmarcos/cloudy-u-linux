@@ -103,6 +103,8 @@ def http_set(auth, filter_names=None, direct=True, aliases=True):
             continue
         if not aliases and name in pol.get("renames", {}).get("map", {}):
             continue  # #2217 a #1450 new name of a server this platform already has (see `aliases` below)
+        if not aliases and name in pol.get("retired", {}):
+            continue  # its container is retired; policy.retired names the entry that serves its tools
         if not direct and name in pol.get("direct_http", {}):
             continue  # mesh-only (10.0.0.6) server, opted out below
         src = dist[name]
