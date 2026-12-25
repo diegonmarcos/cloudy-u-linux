@@ -251,6 +251,10 @@ def main():
     failed = 0
     if not os.path.isdir(os.path.join(SOT, "engine")):   # mirror: the mutant of check_links is a view that differs
         MUTANTS[check_links] = [edit(P + "hooks/no-local-gradle.sh", "#!", "# !")]
+        # views are copies there, so check_profile (which runs hooks/) has to be broken in hooks/, not in profiles/
+        MUTANTS[check_profile] = [edit(P + "hooks/_profile.sh", "*'\"agent_id\"'*)", "*'\"no_such_key\"'*)"),
+                                  edit(P + "hooks/_profile.sh", '[ "$(c3_profile "$in")" = orchestration ] || exit 0', ":"),
+                                  edit(P + "hooks/memory-stop-push.sh", "c3_orchestration_only", "true")]
     for check, mutants in MUTANTS.items():
         errors = check(SOT)
         print("%s %s" % ("FAIL" if errors else "ok  ", check.__name__))
