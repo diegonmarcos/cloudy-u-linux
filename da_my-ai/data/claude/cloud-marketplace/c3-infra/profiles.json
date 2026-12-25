@@ -1,0 +1,736 @@
+{
+ "_doc": "#2332 manifest of the c3-infra plugin profiles. Paths are relative to this plugin directory. Tests: tests/profiles.py. Rendered into cloudy-u-android data/fleet/agi-context.json by 0_claude-sot/gen-agi-context.py.",
+ "schemaVersion": 1,
+ "profiles": [
+  {
+   "id": "shared",
+   "name": "Shared",
+   "description": "Everyone: the hard rules, the PreToolUse guards, the agent tracker and the fleet router."
+  },
+  {
+   "id": "orchestration",
+   "name": "Orchestration",
+   "description": "The main session: tickets, dispatch, session context, sync and relay hooks, the lean agent definitions."
+  },
+  {
+   "id": "agent",
+   "name": "Agent",
+   "description": "Every subagent and dispatched agent container: the Shared guards and tracker, the c3-worker skill, no session-start context."
+  },
+  {
+   "id": "packs",
+   "name": "Packs",
+   "description": "Domain skills loaded on demand by either profile."
+  }
+ ],
+ "categories": [
+  {
+   "id": "safeguard",
+   "purpose": "PreToolUse blockers and warnings"
+  },
+  {
+   "id": "tracker",
+   "purpose": "publishes sessions and agents to Stores > Agents"
+  },
+  {
+   "id": "context",
+   "purpose": "injects context at session start, per prompt or per tool call"
+  },
+  {
+   "id": "sync",
+   "purpose": "commits and pushes the backlog and memory at Stop"
+  },
+  {
+   "id": "relay",
+   "purpose": "the Telegram relay inbox and the standing answer to questions"
+  },
+  {
+   "id": "usage",
+   "purpose": "publishes AI usage"
+  }
+ ],
+ "items": [
+  {
+   "id": "no-pkill-pgrep-f",
+   "kind": "hook",
+   "profile": "shared",
+   "path": "profiles/shared/hooks/no-pkill-pgrep-f.sh",
+   "category": "safeguard",
+   "events": [
+    "PreToolUse"
+   ],
+   "description": "Process-kill guard",
+   "blocks_or_posts": "blocks pattern-based process kills and searches, which match the shell itself",
+   "script": "no-pkill-pgrep-f.sh"
+  },
+  {
+   "id": "no-glob-rm-tmp",
+   "kind": "hook",
+   "profile": "shared",
+   "path": "profiles/shared/hooks/no-glob-rm-tmp.sh",
+   "category": "safeguard",
+   "events": [
+    "PreToolUse"
+   ],
+   "description": "Temp-delete guard",
+   "blocks_or_posts": "blocks glob deletes under /tmp and /dev/shm",
+   "script": "no-glob-rm-tmp.sh"
+  },
+  {
+   "id": "no-local-gradle",
+   "kind": "hook",
+   "profile": "shared",
+   "path": "profiles/shared/hooks/no-local-gradle.sh",
+   "category": "safeguard",
+   "events": [
+    "PreToolUse"
+   ],
+   "description": "Local-Gradle guard",
+   "blocks_or_posts": "blocks local Gradle runs (CI only)",
+   "script": "no-local-gradle.sh"
+  },
+  {
+   "id": "main-only-push",
+   "kind": "hook",
+   "profile": "shared",
+   "path": "profiles/shared/hooks/main-only-push.sh",
+   "category": "safeguard",
+   "events": [
+    "PreToolUse"
+   ],
+   "description": "Main-only push guard",
+   "blocks_or_posts": "blocks pushes of any ref other than main",
+   "script": "main-only-push.sh"
+  },
+  {
+   "id": "no-branch-create",
+   "kind": "hook",
+   "profile": "shared",
+   "path": "profiles/shared/hooks/no-branch-create.sh",
+   "category": "safeguard",
+   "events": [
+    "PreToolUse"
+   ],
+   "description": "No-branch guard",
+   "blocks_or_posts": "blocks branch creation; detached worktrees stay allowed",
+   "script": "no-branch-create.sh"
+  },
+  {
+   "id": "no-git-add-all",
+   "kind": "hook",
+   "profile": "shared",
+   "path": "profiles/shared/hooks/no-git-add-all.sh",
+   "category": "safeguard",
+   "events": [
+    "PreToolUse"
+   ],
+   "description": "No add-all guard",
+   "blocks_or_posts": "blocks sweeping stages and commits",
+   "script": "no-git-add-all.sh"
+  },
+  {
+   "id": "no-secrets-commit",
+   "kind": "hook",
+   "profile": "shared",
+   "path": "profiles/shared/hooks/no-secrets-commit.sh",
+   "category": "safeguard",
+   "events": [
+    "PreToolUse"
+   ],
+   "description": "Secrets guard",
+   "blocks_or_posts": "blocks commits that carry a plaintext secret pattern or a gitleaks finding",
+   "script": "no-secrets-commit.sh"
+  },
+  {
+   "id": "no-mass-delete",
+   "kind": "hook",
+   "profile": "shared",
+   "path": "profiles/shared/hooks/no-mass-delete.sh",
+   "category": "safeguard",
+   "events": [
+    "PreToolUse"
+   ],
+   "description": "Mass-delete guard",
+   "blocks_or_posts": "blocks a commit or push that would wipe a repository",
+   "script": "no-mass-delete.sh"
+  },
+  {
+   "id": "ticket-guard",
+   "kind": "hook",
+   "profile": "shared",
+   "path": "profiles/shared/hooks/ticket-guard.sh",
+   "category": "safeguard",
+   "events": [
+    "PreToolUse"
+   ],
+   "description": "Ticket guard",
+   "blocks_or_posts": "blocks deleting or blanking a ticket JSON, unevidenced ticket states and TaskCreate/TaskUpdate",
+   "script": "ticket-guard.sh"
+  },
+  {
+   "id": "no-env-dump",
+   "kind": "hook",
+   "profile": "shared",
+   "path": "profiles/shared/hooks/no-env-dump.sh",
+   "category": "safeguard",
+   "events": [
+    "PreToolUse"
+   ],
+   "description": "Env-dump guard",
+   "blocks_or_posts": "blocks commands that print environment values of a container or process",
+   "script": "no-env-dump.sh"
+  },
+  {
+   "id": "agent-tracker",
+   "kind": "hook",
+   "profile": "shared",
+   "path": "profiles/shared/hooks/agent-tracker.sh",
+   "category": "tracker",
+   "events": [
+    "SessionStart",
+    "UserPromptSubmit",
+    "Stop",
+    "SessionEnd",
+    "SubagentStart",
+    "SubagentStop",
+    "PostToolUse"
+   ],
+   "description": "Publishes every session and subagent to Stores > Agents",
+   "blocks_or_posts": "posts ids, event, tool name, repo and host; never blocks",
+   "script": "agent-tracker.sh"
+  },
+  {
+   "id": "principles-guard",
+   "kind": "hook",
+   "profile": "shared",
+   "path": "profiles/shared/hooks/principles/hook-engine.sh",
+   "category": "safeguard",
+   "events": [
+    "PreToolUse"
+   ],
+   "description": "Principles registry guard: the allow, deny and warn rules of hooks-rules.json (fail-closed)",
+   "blocks_or_posts": "blocks destructive docker, imperative package installs and secret writes; warns on imperative commands",
+   "script": "hook-engine.sh guard"
+  },
+  {
+   "id": "principles-pointer",
+   "kind": "hook",
+   "profile": "orchestration",
+   "path": "profiles/shared/hooks/principles/hook-engine.sh",
+   "category": "context",
+   "events": [
+    "PreToolUse"
+   ],
+   "description": "One-line principles pointer, once per session before the first Bash call",
+   "blocks_or_posts": "injects context",
+   "script": "hook-engine.sh inject PreToolUse"
+  },
+  {
+   "id": "principles-session-start",
+   "kind": "hook",
+   "profile": "orchestration",
+   "path": "profiles/shared/hooks/principles/hook-engine.sh",
+   "category": "context",
+   "events": [
+    "SessionStart"
+   ],
+   "description": "Core principles and the memory-system rule at session start",
+   "blocks_or_posts": "injects context",
+   "script": "hook-engine.sh inject SessionStart"
+  },
+  {
+   "id": "principles-prompt",
+   "kind": "hook",
+   "profile": "orchestration",
+   "path": "profiles/shared/hooks/principles/hook-engine.sh",
+   "category": "context",
+   "events": [
+    "UserPromptSubmit"
+   ],
+   "description": "Code-graph query-first pointer on each prompt",
+   "blocks_or_posts": "injects context",
+   "script": "hook-engine.sh inject UserPromptSubmit"
+  },
+  {
+   "id": "principles-nudge",
+   "kind": "hook",
+   "profile": "orchestration",
+   "path": "profiles/shared/hooks/principles/hook-engine.sh",
+   "category": "context",
+   "events": [
+    "PostToolUse"
+   ],
+   "description": "Reminder after consecutive reads or searches without a code-graph query",
+   "blocks_or_posts": "injects context",
+   "script": "hook-engine.sh nudge"
+  },
+  {
+   "id": "ai-usage-post",
+   "kind": "hook",
+   "profile": "shared",
+   "path": "profiles/shared/hooks/ai-usage-post.sh",
+   "category": "usage",
+   "events": [
+    "StopFailure"
+   ],
+   "description": "AI usage posts, and the authenticated post leg the agent tracker uses",
+   "blocks_or_posts": "posts usage; never blocks",
+   "script": "ai-usage-post.sh"
+  },
+  {
+   "id": "ai-usage-beacon",
+   "kind": "hook",
+   "profile": "shared",
+   "path": "profiles/shared/hooks/ai-usage-beacon.sh",
+   "category": "usage",
+   "events": [
+    "SessionStart",
+    "UserPromptSubmit",
+    "Stop",
+    "PostToolUse"
+   ],
+   "description": "Keeps one idle CLI alive so the weekly usage sample stays fresh",
+   "blocks_or_posts": "starts the usage beacon; never blocks",
+   "script": "ai-usage-beacon.sh"
+  },
+  {
+   "id": "backlog-session-start",
+   "kind": "hook",
+   "profile": "orchestration",
+   "path": "profiles/orchestration/hooks/backlog-session-start.sh",
+   "category": "context",
+   "events": [
+    "SessionStart"
+   ],
+   "description": "Injects the open-ticket index of the Product Backlog",
+   "blocks_or_posts": "injects context",
+   "script": "backlog-session-start.sh"
+  },
+  {
+   "id": "memory-session-start",
+   "kind": "hook",
+   "profile": "orchestration",
+   "path": "profiles/orchestration/hooks/memory-session-start.sh",
+   "category": "context",
+   "events": [
+    "SessionStart"
+   ],
+   "description": "Agents Memory read path: local index, else am-api",
+   "blocks_or_posts": "injects context",
+   "script": "memory-session-start.sh"
+  },
+  {
+   "id": "backlog-stop-push",
+   "kind": "hook",
+   "profile": "orchestration",
+   "path": "profiles/orchestration/hooks/backlog-stop-push.sh",
+   "category": "sync",
+   "events": [
+    "Stop"
+   ],
+   "description": "Commits and pushes the Product Backlog at Stop",
+   "blocks_or_posts": "commits and pushes the backlog; refuses a deleted or blanked ticket",
+   "script": "backlog-stop-push.sh"
+  },
+  {
+   "id": "memory-stop-push",
+   "kind": "hook",
+   "profile": "orchestration",
+   "path": "profiles/orchestration/hooks/memory-stop-push.sh",
+   "category": "sync",
+   "events": [
+    "Stop"
+   ],
+   "description": "Commits and pushes the memory repository at Stop",
+   "blocks_or_posts": "commits and pushes memory; refuses deletions and lint errors",
+   "script": "memory-stop-push.sh"
+  },
+  {
+   "id": "relay-inbox",
+   "kind": "hook",
+   "profile": "orchestration",
+   "path": "profiles/orchestration/hooks/relay-inbox.sh",
+   "category": "relay",
+   "events": [
+    "SessionStart"
+   ],
+   "description": "c3-bot Telegram relay inbox",
+   "blocks_or_posts": "injects the owner's routed messages",
+   "script": "relay-inbox.sh"
+  },
+  {
+   "id": "owner-auto-answer",
+   "kind": "hook",
+   "profile": "orchestration",
+   "path": "profiles/orchestration/hooks/owner-auto-answer.sh",
+   "category": "relay",
+   "events": [
+    "PreToolUse"
+   ],
+   "description": "Standing answer to agent questions",
+   "blocks_or_posts": "denies AskUserQuestion with the standing answer",
+   "script": "owner-auto-answer.sh"
+  },
+  {
+   "id": "jev-gate",
+   "kind": "hook",
+   "profile": "shared",
+   "path": "../../settings.project.json",
+   "category": "context",
+   "events": [
+    "PermissionRequest",
+    "UserPromptSubmit"
+   ],
+   "description": "External decision-model gate, wired in settings.project.json only; runs when the jev-gate binary exists",
+   "blocks_or_posts": "auto-allows safe permission requests and adds looked-up context; never denies",
+   "script": "exec jev-gate claude"
+  },
+  {
+   "id": "rules-security",
+   "kind": "rule",
+   "profile": "shared",
+   "path": "profiles/shared/rules/security.md"
+  },
+  {
+   "id": "rules-ci",
+   "kind": "rule",
+   "profile": "shared",
+   "path": "profiles/shared/rules/ci.md"
+  },
+  {
+   "id": "rules-addressing",
+   "kind": "rule",
+   "profile": "shared",
+   "path": "profiles/shared/rules/addressing.md"
+  },
+  {
+   "id": "rules-declarative",
+   "kind": "rule",
+   "profile": "shared",
+   "path": "profiles/shared/rules/declarative.md"
+  },
+  {
+   "id": "rules-session-survival",
+   "kind": "rule",
+   "profile": "shared",
+   "path": "profiles/shared/rules/session-survival.md"
+  },
+  {
+   "id": "rules-plugin-profiles",
+   "kind": "rule",
+   "profile": "shared",
+   "path": "profiles/shared/rules/plugin-profiles.md"
+  },
+  {
+   "id": "rules-agent-tracker",
+   "kind": "rule",
+   "profile": "shared",
+   "path": "profiles/shared/rules/agent-tracker.md"
+  },
+  {
+   "id": "rules-owner",
+   "kind": "rule",
+   "profile": "orchestration",
+   "path": "profiles/orchestration/rules/owner.md"
+  },
+  {
+   "id": "rules-agents",
+   "kind": "rule",
+   "profile": "orchestration",
+   "path": "profiles/orchestration/rules/agents.md"
+  },
+  {
+   "id": "rules-backlog",
+   "kind": "rule",
+   "profile": "orchestration",
+   "path": "profiles/orchestration/rules/backlog.md"
+  },
+  {
+   "id": "rules-relay-inbox",
+   "kind": "rule",
+   "profile": "orchestration",
+   "path": "profiles/orchestration/rules/relay-inbox.md"
+  },
+  {
+   "id": "hard-rules",
+   "kind": "rule",
+   "profile": "shared",
+   "path": "skills/c3-infra/SKILL.md"
+  },
+  {
+   "id": "c3-infra",
+   "kind": "skill",
+   "profile": "shared",
+   "path": "skills/c3-infra/SKILL.md",
+   "plugin": "c3-infra"
+  },
+  {
+   "id": "c3-orchestrate",
+   "kind": "skill",
+   "profile": "orchestration",
+   "path": "profiles/orchestration/skills/c3-orchestrate/SKILL.md",
+   "plugin": "c3-infra"
+  },
+  {
+   "id": "c3-worker",
+   "kind": "skill",
+   "profile": "agent",
+   "path": "profiles/agent/skills/c3-worker/SKILL.md",
+   "plugin": "c3-infra"
+  },
+  {
+   "id": "c3-android",
+   "kind": "skill",
+   "profile": "packs",
+   "path": "packs/c3-android/skills/c3-android/SKILL.md",
+   "plugin": "c3-infra",
+   "pack": "c3-android"
+  },
+  {
+   "id": "c3-fleet",
+   "kind": "skill",
+   "profile": "packs",
+   "path": "packs/c3-fleet/skills/c3-fleet/SKILL.md",
+   "plugin": "c3-infra",
+   "pack": "c3-fleet"
+  },
+  {
+   "id": "c3-containers",
+   "kind": "skill",
+   "profile": "packs",
+   "path": "packs/c3-containers/skills/c3-containers/SKILL.md",
+   "plugin": "c3-infra",
+   "pack": "c3-containers"
+  },
+  {
+   "id": "c3-mail",
+   "kind": "skill",
+   "profile": "packs",
+   "path": "packs/c3-mail/skills/c3-mail/SKILL.md",
+   "plugin": "c3-infra",
+   "pack": "c3-mail"
+  },
+  {
+   "id": "ponytail",
+   "kind": "skill",
+   "profile": "packs",
+   "path": "../ponytail/skills/ponytail/SKILL.md",
+   "plugin": "ponytail",
+   "pack": "ponytail"
+  },
+  {
+   "id": "ponytail-review",
+   "kind": "skill",
+   "profile": "packs",
+   "path": "../ponytail/skills/ponytail-review/SKILL.md",
+   "plugin": "ponytail",
+   "pack": "ponytail"
+  },
+  {
+   "id": "ponytail-audit",
+   "kind": "skill",
+   "profile": "packs",
+   "path": "../ponytail/skills/ponytail-audit/SKILL.md",
+   "plugin": "ponytail",
+   "pack": "ponytail"
+  },
+  {
+   "id": "ponytail-debt",
+   "kind": "skill",
+   "profile": "packs",
+   "path": "../ponytail/skills/ponytail-debt/SKILL.md",
+   "plugin": "ponytail",
+   "pack": "ponytail"
+  },
+  {
+   "id": "ponytail-gain",
+   "kind": "skill",
+   "profile": "packs",
+   "path": "../ponytail/skills/ponytail-gain/SKILL.md",
+   "plugin": "ponytail",
+   "pack": "ponytail"
+  },
+  {
+   "id": "ponytail-help",
+   "kind": "skill",
+   "profile": "packs",
+   "path": "../ponytail/skills/ponytail-help/SKILL.md",
+   "plugin": "ponytail",
+   "pack": "ponytail"
+  },
+  {
+   "id": "claude-api",
+   "kind": "skill",
+   "profile": "packs",
+   "path": "../skill-claude-api-plugin/skills/claude-api/SKILL.md",
+   "plugin": "skill-claude-api-plugin",
+   "pack": "claude-api"
+  },
+  {
+   "id": "ponytail-activate",
+   "kind": "hook",
+   "profile": "packs",
+   "path": "../ponytail/hooks/ponytail-activate.js",
+   "category": "context",
+   "events": [
+    "SessionStart"
+   ],
+   "plugin": "ponytail",
+   "pack": "ponytail",
+   "script": "ponytail-activate.js",
+   "description": "Ponytail mode activation",
+   "blocks_or_posts": "injects context"
+  },
+  {
+   "id": "ponytail-mode-tracker",
+   "kind": "hook",
+   "profile": "packs",
+   "path": "../ponytail/hooks/ponytail-mode-tracker.js",
+   "category": "context",
+   "events": [
+    "UserPromptSubmit"
+   ],
+   "plugin": "ponytail",
+   "pack": "ponytail",
+   "script": "ponytail-mode-tracker.js",
+   "description": "Ponytail mode tracking",
+   "blocks_or_posts": "injects context"
+  },
+  {
+   "id": "build",
+   "kind": "agent",
+   "profile": "orchestration",
+   "path": "profiles/orchestration/agents/build.md"
+  },
+  {
+   "id": "explore",
+   "kind": "agent",
+   "profile": "orchestration",
+   "path": "profiles/orchestration/agents/explore.md"
+  },
+  {
+   "id": "general-purpose",
+   "kind": "agent",
+   "profile": "orchestration",
+   "path": "profiles/orchestration/agents/general-purpose.md"
+  },
+  {
+   "id": "infra",
+   "kind": "agent",
+   "profile": "orchestration",
+   "path": "profiles/orchestration/agents/infra.md"
+  },
+  {
+   "id": "ops",
+   "kind": "agent",
+   "profile": "orchestration",
+   "path": "profiles/orchestration/agents/ops.md"
+  },
+  {
+   "id": "review",
+   "kind": "agent",
+   "profile": "orchestration",
+   "path": "profiles/orchestration/agents/review.md"
+  },
+  {
+   "id": "cloudy-all-mcp",
+   "kind": "mcp",
+   "profile": "shared",
+   "path": "../../mcp-policy.json",
+   "description": "Fleet MCP router: the one server every agent loads (search_tools, describe_tool, call_tool)"
+  }
+ ],
+ "fleet_agents": {
+  "_doc": "Every user-ai_* service of cloudy-u-containers is listed as a fleet agent unless it is named in not_agents, so a new agent container appears without a change here; harness and provider below only enrich it. model_paths are read from the service's build.json.",
+  "discover": "user-ai_*",
+  "not_agents": {
+   "cloud-cgc-pub-mcp": "MCP server",
+   "cloud-me-cgc-pvt-graph-api": "graph database",
+   "cloudy-cgc-pub-graph-api": "graph database",
+   "cloudy-ai-memory-api": "session transcript store"
+  },
+  "sessions": [
+   {
+    "id": "claude-cloud",
+    "name": "Claude Code, cloud sessions",
+    "harness": "Claude Code",
+    "provider": "Claude",
+    "model": "per session",
+    "location": "Claude Code on the web",
+    "plugin_wiring": "repo .claude/settings.json (mirrored from settings.project.json)",
+    "wiring_file": "../../settings.project.json",
+    "agent_key": "claude"
+   },
+   {
+    "id": "claude-local",
+    "name": "Claude Code, local sessions",
+    "harness": "Claude Code",
+    "provider": "Claude",
+    "model": "per session",
+    "location": "the laptop and the phone",
+    "plugin_wiring": "c3-infra@cloud-marketplace plugin (hooks/hooks.json)",
+    "wiring_file": "hooks/hooks.json",
+    "agent_key": "claude"
+   }
+  ],
+  "harness": {
+   "cloudy-ai-claude-api": {
+    "name": "Claude Code container",
+    "harness": "Claude Code",
+    "provider": "Claude",
+    "model_paths": [
+     "runtime.model"
+    ],
+    "plugin_wiring": "its own src/code/claude-config",
+    "agent_key": "claude"
+   },
+   "hermes-agent": {
+    "name": "Hermes",
+    "harness": "Hermes Agent",
+    "provider": "DeepSeek via OpenRouter",
+    "model_paths": [
+     "runtime.model"
+    ],
+    "plugin_wiring": "none (not a Claude Code harness)",
+    "agent_key": "hermes"
+   },
+   "openclaw": {
+    "name": "OpenClaw",
+    "harness": "OpenClaw",
+    "provider": "DeepSeek via OpenRouter",
+    "model_paths": [
+     "runtime.model"
+    ],
+    "plugin_wiring": "none (not a Claude Code harness)",
+    "agent_key": "openclaw"
+   },
+   "cloudy-ai-agents-api": {
+    "name": "Agents API workers",
+    "harness": "goose",
+    "provider": "OpenRouter",
+    "model_paths": [
+     "runtime.model",
+     "runtime.claude_model"
+    ],
+    "plugin_wiring": "none (not a Claude Code harness)",
+    "agent_key": "goose"
+   },
+   "antigravity": {
+    "name": "Antigravity (agy)",
+    "harness": "agy CLI",
+    "provider": "Gemini",
+    "model_paths": [],
+    "plugin_wiring": "none (not a Claude Code harness)",
+    "agent_key": "antigravity"
+   },
+   "db-agent": {
+    "name": "db-agent",
+    "harness": "backup agent (no LLM)",
+    "provider": "none",
+    "model_paths": [],
+    "plugin_wiring": "none (not an LLM agent)",
+    "agent_key": "db-agent"
+   }
+  }
+ }
+}
