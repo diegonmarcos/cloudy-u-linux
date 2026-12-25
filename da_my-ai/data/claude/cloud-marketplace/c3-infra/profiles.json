@@ -187,6 +187,7 @@
    "path": "profiles/shared/hooks/agent-tracker.sh",
    "category": "tracker",
    "events": [
+    "PreToolUse",
     "SessionStart",
     "UserPromptSubmit",
     "Stop",
@@ -196,7 +197,7 @@
     "PostToolUse"
    ],
    "description": "Publishes every session and subagent to Stores > Agents",
-   "blocks_or_posts": "posts ids, event, tool name, repo and host; never blocks",
+   "blocks_or_posts": "posts ids, event, tool name, repo, host and the redacted subagent description; never blocks",
    "script": "agent-tracker.sh"
   },
   {
