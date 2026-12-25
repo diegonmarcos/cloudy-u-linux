@@ -232,15 +232,21 @@ def relink_as_copy(path):
 
 
 P = "cloud-marketplace/c3-infra/"
+MIRROR = not os.path.isdir(os.path.join(SOT, "engine"))   # the flattened child mirror, see check_links
+
+
+def hook(profile, name):
+    """the file a hook mutant edits: the one that runs. In the mirror the view in hooks/ is its own copy."""
+    return P + ("hooks/" + name if MIRROR else "profiles/%s/hooks/%s" % (profile, name))
 MUTANTS = {
     check_manifest: [edit(P + "profiles.json", '"category": "safeguard"', '"category": ""'), remove(P + "profiles/shared/rules/ci.md"),
                      edit(P + "hooks/hooks.json", "/hooks/no-local-gradle.sh", "/hooks/no-such-guard.sh")],
     check_links: [relink_as_copy(P + "hooks/no-local-gradle.sh")],
     check_parity: [edit(P + "profiles/shared/hooks/principles/hooks-rules.json", '"git-add-force"', '"git-add-forced"'),
                    remove("z_archive-plugins/sub-agents-cloud-ai-plugin/.claude-plugin/plugin.json")],
-    check_profile: [edit(P + "profiles/shared/hooks/_profile.sh", "*'\"agent_id\"'*)", "*'\"no_such_key\"'*)"),
-                    edit(P + "profiles/shared/hooks/_profile.sh", '[ "$(c3_profile "$in")" = orchestration ] || exit 0', ":"),
-                    edit(P + "profiles/orchestration/hooks/memory-stop-push.sh", "c3_orchestration_only", "true")],
+    check_profile: [edit(hook("shared", "_profile.sh"), "*'\"agent_id\"'*)", "*'\"no_such_key\"'*)"),
+                    edit(hook("shared", "_profile.sh"), '[ "$(c3_profile "$in")" = orchestration ] || exit 0', ":"),
+                    edit(hook("orchestration", "memory-stop-push.sh"), "c3_orchestration_only", "true")],
     check_catalog: [edit("gen-agi-context.py", 'if h.get("agent_key") in dispatched', "if False"),
                     edit("gen-agi-context.py", 'if service in decl["not_agents"] or', 'if service not in decl["harness"] or'),
                     edit("gen-agi-context.py", 'out[key] = val\n', 'out[key] = val[:80]\n')],
@@ -249,7 +255,7 @@ MUTANTS = {
 
 def main():
     failed = 0
-    if not os.path.isdir(os.path.join(SOT, "engine")):   # mirror: the mutant of check_links is a view that differs
+    if MIRROR:   # the mutant of check_links is a view that differs
         MUTANTS[check_links] = [edit(P + "hooks/no-local-gradle.sh", "#!", "# !")]
         # views are copies there, so check_profile (which runs hooks/) has to be broken in hooks/, not in profiles/
         MUTANTS[check_profile] = [edit(P + "hooks/_profile.sh", "*'\"agent_id\"'*)", "*'\"no_such_key\"'*)"),
