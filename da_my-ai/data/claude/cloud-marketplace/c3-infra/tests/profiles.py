@@ -150,6 +150,10 @@ def check_catalog(root):
 
         for n in ("hermes-agent", "brand-new-agent", "cloudy-ai-memory-api"):
             service(n, {})
+        os.makedirs(os.path.join(containers, "_dispatch"))
+        for n, text in (("run.sh", 'bash "$TRACKER" external "$ENGINE" id started'), ("fire.sh", "# Usage: fire.sh <hermes|claude> <slot>")):
+            with open(os.path.join(containers, "_dispatch", n), "w") as f:
+                f.write(text)
         out = os.path.join(t, "agi.json")
         gen = [sys.executable, os.path.join(root, "gen-agi-context.py"), "--containers", containers, "--out", out]
         r = subprocess.run(gen, capture_output=True, text=True)
@@ -161,6 +165,8 @@ def check_catalog(root):
             errors.append("fleet agents: %s" % sorted(agents))
         elif agents["hermes-agent"]["model"] != "m-hermes-agent" or agents["brand-new-agent"]["tracker"]["covered"]:
             errors.append("fleet agent fields do not come from the declarations")
+        if "hermes-agent" in agents and not agents["hermes-agent"]["tracker"]["evidence"].startswith("dispatched runs only"):
+            errors.append("the dispatch runner's tracker coverage is not reported")
         cats = {c["id"] for c in d["categories"]}
         errors += ["catalog hook %s uncategorised" % i["id"] for i in d["items"] if i["kind"] == "hook" and i["category"] not in cats]
         for field in ("schemaVersion", "profiles", "plugins", "archived", "items", "fleet_agents"):
@@ -218,7 +224,8 @@ MUTANTS = {
     check_profile: [edit(P + "profiles/shared/hooks/_profile.sh", "*'\"agent_id\"'*)", "*'\"no_such_key\"'*)"),
                     edit(P + "profiles/shared/hooks/_profile.sh", '[ "$(c3_profile "$in")" = orchestration ] || exit 0', ":"),
                     edit(P + "profiles/orchestration/hooks/memory-stop-push.sh", "c3_orchestration_only", "true")],
-    check_catalog: [edit("gen-agi-context.py", 'if service in decl["not_agents"] or', 'if service not in decl["harness"] or'),
+    check_catalog: [edit("gen-agi-context.py", 'if h.get("agent_key") in dispatched', "if False"),
+                    edit("gen-agi-context.py", 'if service in decl["not_agents"] or', 'if service not in decl["harness"] or'),
                     edit("gen-agi-context.py", 'out[key] = val\n', 'out[key] = val[:80]\n')],
 }
 

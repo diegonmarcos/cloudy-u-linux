@@ -231,6 +231,11 @@ def fleet_agents(decl, containers):
                     "container": "", "profile": "orchestration, agent for its subagents", "plugin_wiring": s["plugin_wiring"], "agent_key": s["agent_key"],
                     "tracker": {"covered": bool(script), "evidence": script + " wired in " + os.path.basename(s["wiring_file"]) if script else "no tracker hook wired"}})
     pattern = os.path.join(containers, decl["discover"])
+    runner, fire = (os.path.join(containers, "_dispatch", n) for n in ("run.sh", "fire.sh"))
+    dispatched = set()   # engines the dispatch runner publishes itself, as external agents (#2330)
+    if os.path.isfile(runner) and os.path.isfile(fire) and 'external "$ENGINE"' in read(runner):
+        m = re.search(r"Usage: fire\.sh <([a-z|]+)>", read(fire))
+        dispatched = set(m.group(1).split("|")) - {"claude"} if m else set()
     for d in sorted(glob.glob(pattern)):
         service = os.path.basename(d).split("_", 1)[1]
         build = os.path.join(d, "build.json")
@@ -246,7 +251,9 @@ def fleet_agents(decl, containers):
         out.append({"id": service, "name": h.get("name", service), "harness": h.get("harness", "not declared"), "provider": h.get("provider", "not declared"),
                     "model": model or "not declared", "location": host or "not declared", "container": container, "profile": "agent",
                     "plugin_wiring": h.get("plugin_wiring", "not declared"), "agent_key": h.get("agent_key", service), "description": b.get("description", ""),
-                    "tracker": {"covered": bool(found), "evidence": "src/" + found if found else "no agent-tracker in its sources"}})
+                    "tracker": {"covered": True, "evidence": "src/" + found} if found
+                    else {"covered": True, "evidence": "dispatched runs only, through _dispatch/run.sh; its own sessions are not published"} if h.get("agent_key") in dispatched
+                    else {"covered": False, "evidence": "no agent-tracker in its sources"}})
     if not any(os.path.isdir(d) for d in glob.glob(pattern)):
         sys.exit("gen-agi-context: no %s under %s (pass --containers)" % (decl["discover"], containers))
     return out
