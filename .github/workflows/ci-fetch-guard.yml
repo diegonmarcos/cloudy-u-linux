@@ -1,0 +1,24 @@
+# CI fetch guard (#2443): a CI step reads GitHub files through .github/scripts/cloud_ci_fetch.py (retries 5xx/429, names the
+# URL when it gives up) or through actions/checkout, never with its own curl of raw.githubusercontent.com, the contents API
+# or jsDelivr. The helper is mirrored from cloudy-u-android (cloud-android-lint-mirror.py sync): edit it there.
+name: ci-fetch-guard
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-fetch-guard-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ci-fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: The fetch helper retries and fails loudly, and the guard goes red on each direct fetch
+        run: python3 .github/scripts/cloud_ci_fetch.py --selftest
+      - name: No CI file fetches GitHub raw, contents or jsDelivr by itself
+        run: python3 .github/scripts/cloud_ci_fetch.py guard --root .
