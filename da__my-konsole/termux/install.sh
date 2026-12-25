@@ -38,6 +38,8 @@ cat > "$boot_dir/$BIN_NAME" <<EOF
 #!$PREFIX/bin/sh
 # Autostart my-konsole-engine on boot (via Termux:Boot). Binds 127.0.0.1:7333
 # by default (MYK_ENGINE_ADDR unset) — the on-device WebView connects there.
+# The engine refuses to start without the token file (see README.md).
+export MYK_ENGINE_TOKEN_FILE="\$HOME/.config/my-konsole/engine.token"
 # Also (re)starts the httpd/eruda/md-json asset server the WebView renders
 # local markdown/JSON through — boot is the only trigger that fires without
 # an interactive shell (the fish auto-start hook only fires on shell open).
@@ -88,5 +90,8 @@ if command -v sshd >/dev/null 2>&1; then
 else
   log "no sshd — install openssh to let cloud-ide / cloud-watchdog connect"
 fi
+
+[ -s "$HOME/.config/my-konsole/engine.token" ] || \
+  log "no token at ~/.config/my-konsole/engine.token — the engine will refuse to start"
 
 log "Done. See README.md for the Termux:Boot app requirement + wake-lock note."

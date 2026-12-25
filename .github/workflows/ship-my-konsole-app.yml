@@ -112,6 +112,14 @@ jobs:
       - name: Install musl-tools (native aarch64 musl-gcc)
         run: sudo apt-get update && sudo apt-get install -y musl-tools
 
+      # #2362: the engine is a shell over a socket. Nothing is built or published
+      # unless the auth tests pass and each mutant of the auth rules turns them red.
+      - name: Test my-konsole-engine (auth, fail closed)
+        run: cargo test --manifest-path engine/Cargo.toml
+
+      - name: Mutants of the auth rules must fail the tests
+        run: engine/tests/mutants.sh
+
       - name: Build my-konsole-engine (static, aarch64-unknown-linux-musl)
         env:
           CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER: musl-gcc

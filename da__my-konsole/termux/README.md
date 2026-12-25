@@ -15,6 +15,19 @@ GitHub release, installs it to `$PREFIX/bin/my-konsole-engine`, and writes a
 Termux:Boot autostart script at `~/.termux/boot/my-konsole-engine`. Re-run any
 time to update to the latest build.
 
+## Token (required)
+
+A connection to the engine is a shell, so it refuses to start without a token,
+on any address, and no flag turns that off. Android shares 127.0.0.1 between
+apps, so loopback is not a boundary.
+
+Put the value of the SOPS-declared `MYK_ENGINE_TOKEN` secret in
+`~/.config/my-konsole/engine.token` (mode 600). The boot script points
+`MYK_ENGINE_TOKEN_FILE` there; `MYK_ENGINE_TOKEN` in the environment also works
+and is removed before any shell is spawned. A client's first frame must be
+`{"op":"auth","token":"…"}`; anything else gets an error frame and is closed.
+The installer never generates or prints a token.
+
 ## Termux:Boot (autostart on device boot)
 
 The boot script only runs if the separate **Termux:Boot** app (F-Droid add-on,
@@ -25,6 +38,7 @@ once, then reboot (or `am start` it) to confirm `my-konsole-engine` comes up.
 Without Termux:Boot, start the engine manually:
 
 ```sh
+export MYK_ENGINE_TOKEN_FILE=~/.config/my-konsole/engine.token
 my-konsole-engine &
 ```
 
@@ -43,7 +57,7 @@ partial wake lock so the engine survives doze between WebView sessions.
 ## Manual verify
 
 ```sh
-my-konsole-engine &
+MYK_ENGINE_TOKEN_FILE=~/.config/my-konsole/engine.token my-konsole-engine &
 curl -sv http://127.0.0.1:7333 2>&1 | head -5   # expect a 101/upgrade-ish response, not connection-refused
 ```
 

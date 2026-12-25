@@ -9,6 +9,8 @@
 //                  {op:"fs_list"|"fs_read"|"fs_write",rid,path,content?}
 //   server→client: {ev:"output",id,data} {ev:"exit",id}
 //                  {ev:"fs_result",rid,ok,entries?,content?,error?}
+//                  {ev:"error",error}  (then close)
+// The first frame must be {op:"auth",token} (window.MYK_ENGINE_TOKEN).
 
 // ── pure wire-protocol fns — importable under node, no window/DOM needed ──
 function _encode(op) { return JSON.stringify(op); }
@@ -51,6 +53,11 @@ if (typeof window !== "undefined") {
     });
     ws.addEventListener("message", (e) => {
       const m = _decode(e.data);
+      if (m.ev === "error") {
+        connErr = `\r\n\x1b[31m⚠ my-konsole engine refused the connection: ${m.error}\x1b[0m\r\n`;
+        subs.forEach((s) => s.out && s.out(connErr));
+        return;
+      }
       if (m.ev === "fs_result") {
         const p = pending.get(m.rid);
         if (!p) return;
