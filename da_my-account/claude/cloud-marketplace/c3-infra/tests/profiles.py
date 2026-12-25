@@ -64,13 +64,30 @@ def check_manifest(root):
     return errors
 
 
+def tree(p):
+    """{relative name: bytes} of a file or a directory"""
+    if os.path.isfile(p):
+        with open(p, "rb") as f:
+            return {"": f.read()}
+    return {os.path.relpath(os.path.join(d, n), p): tree(os.path.join(d, n))[""] for d, _, files in os.walk(p) for n in files}
+
+
 def check_links(root):
     plugin = os.path.join(root, "cloud-marketplace/c3-infra")
+    # the generated child mirror (no engine/, deploy-all.sh never copies it) holds every link as a real file: there each
+    # view must be byte for byte the profile file it stands for
+    mirror = not os.path.isdir(os.path.join(root, "engine"))
     errors = []
     for view in ("hooks", "skills/c3-infra/rules"):
         for f in sorted(os.listdir(os.path.join(plugin, view))):
             p = os.path.join(plugin, view, f)
             if f in ("hooks.json", "tests"):
+                continue
+            if mirror:
+                sources = [s for s in (os.path.join(plugin, "profiles", n, os.path.basename(view), f)
+                                       for n in ("shared", "orchestration", "agent")) if os.path.exists(s)]
+                if len(sources) != 1 or tree(sources[0]) != tree(p):
+                    errors.append("%s/%s is not the file of profiles/" % (view, f))
                 continue
             if not os.path.islink(p) or "/profiles/" not in os.path.realpath(p) or not os.path.exists(p):
                 errors.append("%s/%s is not a link into profiles/" % (view, f))
@@ -232,6 +249,8 @@ MUTANTS = {
 
 def main():
     failed = 0
+    if not os.path.isdir(os.path.join(SOT, "engine")):   # mirror: the mutant of check_links is a view that differs
+        MUTANTS[check_links] = [edit(P + "hooks/no-local-gradle.sh", "#!", "# !")]
     for check, mutants in MUTANTS.items():
         errors = check(SOT)
         print("%s %s" % ("FAIL" if errors else "ok  ", check.__name__))

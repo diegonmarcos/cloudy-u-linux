@@ -686,6 +686,14 @@ check "engine: the repo's injector stamps the banner" "$(grep -c '^# GENERATED$'
 check "engine: a re-run leaves the stamped file byte-identical" "$(cmp -s "$EW/first" "$EW/.githooks/pre-push" && echo yes || echo no)" yes
 rm -rf "$EW"
 
+# #2380 deploy-all refuses a stale source (engine/ exists only in the SoT repo, not in the child mirror)
+if [ -f "$SOT/engine/test-deploy-all-stale.sh" ]; then
+  check "deploy-all refuses a source behind origin/main (fixture repos, mutant red)" \
+    "$(bash "$SOT/engine/test-deploy-all-stale.sh" >/dev/null 2>&1 && echo yes || echo no)" yes
+  check "deploy-all locks every target before its first write" \
+    "$(bash "$SOT/engine/test-deploy-all-lock.sh" >/dev/null 2>&1 && echo yes || echo no)" yes
+fi
+
 # ── #2110 router only: agents and repos load ONLY the fleet MCP router ───────
 # router_problems <policy> <settings> <agents dir> <.mcp.json...>: prints one line per violation.
 router_problems() {
