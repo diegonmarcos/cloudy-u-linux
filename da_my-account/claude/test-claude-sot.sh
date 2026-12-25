@@ -714,7 +714,7 @@ while read -r name alias _; do f="$GITBASE/${alias:-${name##*/}}/.mcp.json"; [ -
 real=$(router_problems "$SOT/mcp-policy.json" "$SOT/settings.project.json" "$SOT/agents" "${MCPS[@]}")
 check "router only: policy, deny list, every agent definition and every repo .mcp.json (${#MCPS[@]} files)" "$(printf '%s' "$real" | grep -c .)" 0
 [ -n "$real" ] && printf '%s\n' "$real" | head -20 | sed 's/^/     /'
-RW=$(mktemp -d); cp -r "$SOT/agents" "$RW/agents"; cp "$SOT/mcp-policy.json" "$SOT/settings.project.json" "$RW/"
+RW=$(mktemp -d); cp -rL "$SOT/agents" "$RW/agents"; cp "$SOT/mcp-policy.json" "$SOT/settings.project.json" "$RW/"
 jq '.mcpServers["cloudy-all-mcp"]={type:"http",url:"x"}' <<<'{"mcpServers":{}}' > "$RW/ok.mcp.json"
 rmut() { # <label> <setup command run in $RW>
   rm -rf "$RW/m"; mkdir -p "$RW/m"; cp -r "$RW/agents" "$RW/mcp-policy.json" "$RW/settings.project.json" "$RW/ok.mcp.json" "$RW/m/"
@@ -738,7 +738,7 @@ check "am tests (migration, writer matrix, lint, lifecycle, sealed tier, parity,
 check "every am mutant is killed by the tests" \
   "$(bash "$AMD/tests/mutants.sh" >/dev/null 2>&1 && echo yes || echo no)" yes
 check "the memory plugin fragment is rendered from the schema (am fragment)" \
-  "$(node "$AMD/am.mjs" fragment | cmp -s - "$SOT/cloud-marketplace/memory-system-cloud-ai-plugin/scripts/hooks-fragments/memory-system.md" && echo yes || echo no)" yes
+  "$(node "$AMD/am.mjs" fragment | cmp -s - "$SOT/cloud-marketplace/c3-infra/profiles/shared/hooks/principles/hooks-fragments/memory-system.md" && echo yes || echo no)" yes
 check "settings.project.json wires memory-session-start and memory-stop-push exactly once" \
   "$(jq -r '[.hooks.SessionStart[].hooks[].command | select(test("memory-session-start.sh"))] + [.hooks.Stop[].hooks[].command | select(test("memory-stop-push.sh"))] | length' "$SOT/settings.project.json")" 2
 check "the c3-infra plugin manifest wires both memory hooks" \

@@ -3,28 +3,8 @@
   "owner": {
     "name": "Diego Nepomuceno Marcos"
   },
-  "description": "Local marketplace — Diego's declarative Claude Code plugins (cloud principles, split 2026-07-30 into 4 focused plugins, + ponytail), source-of-truth in ~/cloud-shared-store/git/cloud-infra-desktop.",
+  "description": "Local marketplace of the fleet's Claude Code plugins: c3-infra (profiles + packs), ponytail and the claude-api skill. Source of truth: _git-repos-master/0_claude-sot.",
   "plugins": [
-    {
-      "name": "hooks-stack-framework-principles-cloud-ai-plugin",
-      "source": "./hooks-stack-framework-principles-cloud-ai-plugin",
-      "description": "Core engine: CORE PRINCIPLES + FIRE rules + repo reference injected at SessionStart, plus PreToolUse:Bash guard (allow/deny/warn) and PostToolUse nudge. Replaces static CLAUDE.md."
-    },
-    {
-      "name": "compression-cloud-ai-plugin",
-      "source": "./compression-cloud-ai-plugin",
-      "description": "Steady-state context compression: per-turn/per-bash one-line principles pointer instead of re-injecting the full set every turn."
-    },
-    {
-      "name": "memory-system-cloud-ai-plugin",
-      "source": "./memory-system-cloud-ai-plugin",
-      "description": "Memory structure rule: MEMORY.md is an index, not a preload bundle — entries live in type subfolders, loaded on demand only."
-    },
-    {
-      "name": "sub-agents-cloud-ai-plugin",
-      "source": "./sub-agents-cloud-ai-plugin",
-      "description": "Scaffold — reserved for future sub-agent / Task-tool orchestration principles. No active rules yet."
-    },
     {
       "name": "skill-claude-api-plugin",
       "source": "./skill-claude-api-plugin",
@@ -38,7 +18,7 @@
     {
       "name": "c3-infra",
       "source": "./c3-infra",
-      "description": "Owner rules (skill + rules/*.md) and PreToolUse guard hooks for the c3 fleet; lean agents live in ../agents."
+      "description": "The fleet plugin in profiles (Shared, Orchestration, Agent) and packs: owner rules, skills, lean agents and hooks (profiles.json)."
     }
   ]
 }

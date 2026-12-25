@@ -1,0 +1,516 @@
+{
+ "_doc": "#2332 parity: every hook, rule, fragment and script of the archived plugins (read from the commit before the move) and where it lives now. No skills or agents existed in them. Checked by tests/profiles.py.",
+ "plugins": [
+  {
+   "name": "compression-cloud-ai-plugin",
+   "version": "1.0.0",
+   "description": "Steady-state context compression: per-turn/per-bash one-line principles pointer instead of re-injecting the full set every turn. Split from cloud-principles-ai-plugin.",
+   "mapped_to": "Orchestration: the one-line principles pointer (principles-pointer)",
+   "entries": [
+    {
+     "kind": "hook",
+     "old": "PreToolUse Bash inject PreToolUse",
+     "item": "principles-pointer"
+    },
+    {
+     "kind": "rule",
+     "old": "inject-principles-oneline",
+     "registry": "inject-principles-oneline"
+    },
+    {
+     "kind": "file",
+     "old": "scripts/HOOKS.md",
+     "path": "profiles/shared/hooks/principles/HOOKS.md"
+    },
+    {
+     "kind": "file",
+     "old": "scripts/gen-hooks-doc.sh",
+     "path": "profiles/shared/hooks/principles/gen-hooks-doc.sh"
+    },
+    {
+     "kind": "file",
+     "old": "scripts/hook-engine.sh",
+     "path": "profiles/shared/hooks/principles/hook-engine.sh"
+    },
+    {
+     "kind": "file",
+     "old": "scripts/hooks-fragments/core-principles-compact.md",
+     "path": "profiles/shared/hooks/principles/hooks-fragments/core-principles-compact.md"
+    },
+    {
+     "kind": "file",
+     "old": "scripts/hooks-fragments/principles-oneline.md",
+     "path": "profiles/shared/hooks/principles/hooks-fragments/principles-oneline.md"
+    },
+    {
+     "kind": "file",
+     "old": "scripts/hooks-rules.json",
+     "path": "profiles/shared/hooks/principles/hooks-rules.json"
+    },
+    {
+     "kind": "file",
+     "old": "scripts/test-hooks.sh",
+     "path": "profiles/shared/hooks/principles/test-hooks.sh"
+    }
+   ]
+  },
+  {
+   "name": "hooks-stack-framework-principles-cloud-ai-plugin",
+   "version": "1.0.0",
+   "description": "The core engine: declarative/data-driven/sops CORE PRINCIPLES + FIRE rules + repo reference injected at SessionStart, plus PreToolUse:Bash guard (allow/deny/warn) and PostToolUse nudge. Replaces static CLAUDE.md. Split from cloud-principles-ai-plugin.",
+   "mapped_to": "Shared: principles-guard; Orchestration: principles session, prompt and nudge injections; one engine in profiles/shared/hooks/principles",
+   "entries": [
+    {
+     "kind": "hook",
+     "old": "SessionStart  inject SessionStart",
+     "item": "principles-session-start"
+    },
+    {
+     "kind": "hook",
+     "old": "UserPromptSubmit  inject UserPromptSubmit",
+     "item": "principles-prompt"
+    },
+    {
+     "kind": "hook",
+     "old": "PreToolUse Bash guard",
+     "item": "principles-guard"
+    },
+    {
+     "kind": "hook",
+     "old": "PostToolUse Read|Grep|Glob nudge",
+     "item": "principles-nudge"
+    },
+    {
+     "kind": "rule",
+     "old": "inject-principles-compact-sessionstart",
+     "registry": "inject-principles-compact-sessionstart"
+    },
+    {
+     "kind": "rule",
+     "old": "inject-cgc-query-first-userpromptsubmit",
+     "registry": "inject-cgc-query-first-userpromptsubmit"
+    },
+    {
+     "kind": "rule",
+     "old": "allow-npm-readonly",
+     "registry": "allow-npm-readonly"
+    },
+    {
+     "kind": "rule",
+     "old": "allow-nix-readonly",
+     "registry": "allow-nix-readonly"
+    },
+    {
+     "kind": "rule",
+     "old": "allow-nix-flake-readonly",
+     "registry": "allow-nix-flake-readonly"
+    },
+    {
+     "kind": "rule",
+     "old": "allow-nix-profile-list",
+     "registry": "allow-nix-profile-list"
+    },
+    {
+     "kind": "rule",
+     "old": "allow-docker-readonly",
+     "registry": "allow-docker-readonly"
+    },
+    {
+     "kind": "rule",
+     "old": "allow-docker-net-vol-readonly",
+     "registry": "allow-docker-net-vol-readonly"
+    },
+    {
+     "kind": "rule",
+     "old": "allow-pip-readonly",
+     "registry": "allow-pip-readonly"
+    },
+    {
+     "kind": "rule",
+     "old": "git-add-force",
+     "registry": "git-add-force"
+    },
+    {
+     "kind": "rule",
+     "old": "docker-compose-down-volumes",
+     "registry": "docker-compose-down-volumes"
+    },
+    {
+     "kind": "rule",
+     "old": "docker-volume-rm-prune",
+     "registry": "docker-volume-rm-prune"
+    },
+    {
+     "kind": "rule",
+     "old": "docker-system-prune-volumes",
+     "registry": "docker-system-prune-volumes"
+    },
+    {
+     "kind": "rule",
+     "old": "nix-env-install",
+     "registry": "nix-env-install"
+    },
+    {
+     "kind": "rule",
+     "old": "secret-write-redirect",
+     "registry": "secret-write-redirect"
+    },
+    {
+     "kind": "rule",
+     "old": "secret-tee",
+     "registry": "secret-tee"
+    },
+    {
+     "kind": "rule",
+     "old": "git-add-secret",
+     "registry": "git-add-secret"
+    },
+    {
+     "kind": "rule",
+     "old": "warn-rsync-delete",
+     "registry": "warn-rsync-delete"
+    },
+    {
+     "kind": "rule",
+     "old": "warn-npm-install",
+     "registry": "warn-npm-install"
+    },
+    {
+     "kind": "rule",
+     "old": "warn-npm-ci",
+     "registry": "warn-npm-ci"
+    },
+    {
+     "kind": "rule",
+     "old": "warn-npm-run",
+     "registry": "warn-npm-run"
+    },
+    {
+     "kind": "rule",
+     "old": "warn-npm-start",
+     "registry": "warn-npm-start"
+    },
+    {
+     "kind": "rule",
+     "old": "warn-npm-test",
+     "registry": "warn-npm-test"
+    },
+    {
+     "kind": "rule",
+     "old": "warn-npx",
+     "registry": "warn-npx"
+    },
+    {
+     "kind": "rule",
+     "old": "warn-yarn",
+     "registry": "warn-yarn"
+    },
+    {
+     "kind": "rule",
+     "old": "warn-pnpm",
+     "registry": "warn-pnpm"
+    },
+    {
+     "kind": "rule",
+     "old": "warn-nix-build",
+     "registry": "warn-nix-build"
+    },
+    {
+     "kind": "rule",
+     "old": "warn-nix-run",
+     "registry": "warn-nix-run"
+    },
+    {
+     "kind": "rule",
+     "old": "warn-nixos-rebuild",
+     "registry": "warn-nixos-rebuild"
+    },
+    {
+     "kind": "rule",
+     "old": "warn-home-manager",
+     "registry": "warn-home-manager"
+    },
+    {
+     "kind": "rule",
+     "old": "warn-apt-install",
+     "registry": "warn-apt-install"
+    },
+    {
+     "kind": "rule",
+     "old": "warn-brew-install",
+     "registry": "warn-brew-install"
+    },
+    {
+     "kind": "rule",
+     "old": "warn-pip-install",
+     "registry": "warn-pip-install"
+    },
+    {
+     "kind": "rule",
+     "old": "warn-conda-install",
+     "registry": "warn-conda-install"
+    },
+    {
+     "kind": "rule",
+     "old": "warn-docker-compose-up",
+     "registry": "warn-docker-compose-up"
+    },
+    {
+     "kind": "rule",
+     "old": "warn-docker-compose-up-legacy",
+     "registry": "warn-docker-compose-up-legacy"
+    },
+    {
+     "kind": "rule",
+     "old": "warn-docker-compose-down",
+     "registry": "warn-docker-compose-down"
+    },
+    {
+     "kind": "rule",
+     "old": "warn-docker-exec",
+     "registry": "warn-docker-exec"
+    },
+    {
+     "kind": "rule",
+     "old": "warn-which",
+     "registry": "warn-which"
+    },
+    {
+     "kind": "rule",
+     "old": "warn-cd-git-mv",
+     "registry": "warn-cd-git-mv"
+    },
+    {
+     "kind": "rule",
+     "old": "warn-cd-rm-rf",
+     "registry": "warn-cd-rm-rf"
+    },
+    {
+     "kind": "rule",
+     "old": "warn-ssh-write-redirect",
+     "registry": "warn-ssh-write-redirect"
+    },
+    {
+     "kind": "rule",
+     "old": "warn-ssh-sysctl",
+     "registry": "warn-ssh-sysctl"
+    },
+    {
+     "kind": "rule",
+     "old": "warn-ssh-docker-exec",
+     "registry": "warn-ssh-docker-exec"
+    },
+    {
+     "kind": "rule",
+     "old": "warn-sops-decrypt",
+     "registry": "warn-sops-decrypt"
+    },
+    {
+     "kind": "rule",
+     "old": "warn-sops-decrypt-inplace",
+     "registry": "warn-sops-decrypt-inplace"
+    },
+    {
+     "kind": "rule",
+     "old": "warn-ssh-secret-redirect",
+     "registry": "warn-ssh-secret-redirect"
+    },
+    {
+     "kind": "rule",
+     "old": "warn-docker-e-literal",
+     "registry": "warn-docker-e-literal"
+    },
+    {
+     "kind": "rule",
+     "old": "warn-curl-auth-literal",
+     "registry": "warn-curl-auth-literal"
+    },
+    {
+     "kind": "rule",
+     "old": "warn-export-literal",
+     "registry": "warn-export-literal"
+    },
+    {
+     "kind": "rule",
+     "old": "warn-cat-secret",
+     "registry": "warn-cat-secret"
+    },
+    {
+     "kind": "rule",
+     "old": "graph-nudge",
+     "registry": "graph-nudge"
+    },
+    {
+     "kind": "rule",
+     "old": "git-branch-create",
+     "item": "no-branch-create",
+     "note": "covered by the no-branch-create hook; the old pattern also denied detached worktrees, which the current rule requires"
+    },
+    {
+     "kind": "file",
+     "old": "scripts/HOOKS.md",
+     "path": "profiles/shared/hooks/principles/HOOKS.md"
+    },
+    {
+     "kind": "file",
+     "old": "scripts/gen-hooks-doc.sh",
+     "path": "profiles/shared/hooks/principles/gen-hooks-doc.sh"
+    },
+    {
+     "kind": "file",
+     "old": "scripts/hook-engine.sh",
+     "path": "profiles/shared/hooks/principles/hook-engine.sh"
+    },
+    {
+     "kind": "file",
+     "old": "scripts/hooks-fragments/cgc-query-first.md",
+     "path": "profiles/shared/hooks/principles/hooks-fragments/cgc-query-first.md"
+    },
+    {
+     "kind": "file",
+     "old": "scripts/hooks-fragments/core-principles.md",
+     "path": "profiles/shared/hooks/principles/hooks-fragments/core-principles.md"
+    },
+    {
+     "kind": "file",
+     "old": "scripts/hooks-fragments/dead-shell-recovery.md",
+     "path": "profiles/shared/hooks/principles/hooks-fragments/dead-shell-recovery.md"
+    },
+    {
+     "kind": "file",
+     "old": "scripts/hooks-fragments/fire-rules.md",
+     "path": "profiles/shared/hooks/principles/hooks-fragments/fire-rules.md"
+    },
+    {
+     "kind": "file",
+     "old": "scripts/hooks-fragments/forbidden-patterns.md",
+     "path": "profiles/shared/hooks/principles/hooks-fragments/forbidden-patterns.md"
+    },
+    {
+     "kind": "file",
+     "old": "scripts/hooks-fragments/pre-action-checklist.md",
+     "path": "profiles/shared/hooks/principles/hooks-fragments/pre-action-checklist.md"
+    },
+    {
+     "kind": "file",
+     "old": "scripts/hooks-fragments/principles-compact.md",
+     "path": "profiles/shared/hooks/principles/hooks-fragments/principles-compact.md"
+    },
+    {
+     "kind": "file",
+     "old": "scripts/hooks-fragments/reference.md",
+     "path": "profiles/shared/hooks/principles/hooks-fragments/reference.md"
+    },
+    {
+     "kind": "file",
+     "old": "scripts/hooks-fragments/stack-philosophy.md",
+     "path": "profiles/shared/hooks/principles/hooks-fragments/stack-philosophy.md"
+    },
+    {
+     "kind": "file",
+     "old": "scripts/hooks-rules.json",
+     "path": "profiles/shared/hooks/principles/hooks-rules.json"
+    },
+    {
+     "kind": "file",
+     "old": "scripts/test-hooks.sh",
+     "path": "profiles/shared/hooks/principles/test-hooks.sh"
+    }
+   ]
+  },
+  {
+   "name": "memory-system-cloud-ai-plugin",
+   "version": "2.0.0",
+   "description": "Diego's memory-structure rule, now the Agents Memory framework (#2098): MEMORY.md is a GENERATED index, not a preload bundle; entries live outside memory/, one folder per repo (<repo>/<child>/<type>_<slug>.md), loaded on demand only; writes go through am / am-api. The fragment is rendered from 0_claude-sot/agents-memory/memory.schema.json. Injected at SessionStart. Split from cloud-principles-ai-plugin.",
+   "mapped_to": "Orchestration: the memory-system rule inside principles-session-start",
+   "entries": [
+    {
+     "kind": "hook",
+     "old": "SessionStart  inject SessionStart",
+     "item": "principles-session-start"
+    },
+    {
+     "kind": "rule",
+     "old": "inject-memory-system-sessionstart",
+     "registry": "inject-memory-system-sessionstart"
+    },
+    {
+     "kind": "file",
+     "old": "scripts/HOOKS.md",
+     "path": "profiles/shared/hooks/principles/HOOKS.md"
+    },
+    {
+     "kind": "file",
+     "old": "scripts/gen-hooks-doc.sh",
+     "path": "profiles/shared/hooks/principles/gen-hooks-doc.sh"
+    },
+    {
+     "kind": "file",
+     "old": "scripts/hook-engine.sh",
+     "path": "profiles/shared/hooks/principles/hook-engine.sh"
+    },
+    {
+     "kind": "file",
+     "old": "scripts/hooks-fragments/memory-system.md",
+     "path": "profiles/shared/hooks/principles/hooks-fragments/memory-system.md"
+    },
+    {
+     "kind": "file",
+     "old": "scripts/hooks-rules.json",
+     "path": "profiles/shared/hooks/principles/hooks-rules.json"
+    },
+    {
+     "kind": "file",
+     "old": "scripts/test-hooks.sh",
+     "path": "profiles/shared/hooks/principles/test-hooks.sh"
+    }
+   ]
+  },
+  {
+   "name": "sub-agents-cloud-ai-plugin",
+   "version": "0.1.0",
+   "description": "Scaffold — reserved for future sub-agent / Task-tool orchestration principles. No active rules yet. Split from cloud-principles-ai-plugin.",
+   "mapped_to": "scaffold with no hooks or rules; agent orchestration lives in the Orchestration profile (rules/agents.md, c3-orchestrate, agent definitions)",
+   "entries": [
+    {
+     "kind": "file",
+     "old": "scripts/HOOKS.md",
+     "path": "profiles/shared/hooks/principles/HOOKS.md"
+    },
+    {
+     "kind": "file",
+     "old": "scripts/gen-hooks-doc.sh",
+     "path": "profiles/shared/hooks/principles/gen-hooks-doc.sh"
+    },
+    {
+     "kind": "file",
+     "old": "scripts/hook-engine.sh",
+     "path": "profiles/shared/hooks/principles/hook-engine.sh"
+    },
+    {
+     "kind": "file",
+     "old": "scripts/hooks-rules.json",
+     "path": "profiles/shared/hooks/principles/hooks-rules.json"
+    },
+    {
+     "kind": "file",
+     "old": "scripts/test-hooks.sh",
+     "path": "profiles/shared/hooks/principles/test-hooks.sh"
+    }
+   ]
+  },
+  {
+   "name": ".claude-plugin",
+   "version": "",
+   "description": "Local marketplace — Diego's declarative Claude Code plugins (cloud principles, split 2026-07-30 into 4 focused plugins, + ponytail), source-of-truth in ~/cloud-shared-store/git/cloud-infra-desktop.",
+   "mapped_to": "not a plugin: the marketplace manifest, kept at cloud-marketplace/.claude-plugin/marketplace.json without the archived entries",
+   "entries": [
+    {
+     "kind": "file",
+     "old": "marketplace.json",
+     "path": "../.claude-plugin/marketplace.json"
+    }
+   ]
+  }
+ ]
+}

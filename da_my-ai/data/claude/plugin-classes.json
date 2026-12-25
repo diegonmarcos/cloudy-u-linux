@@ -14,18 +14,6 @@
     "skill-claude-api-plugin": {
       "primary": "skills"
     },
-    "hooks-stack-framework-principles-cloud-ai-plugin": {
-      "primary": "performance"
-    },
-    "compression-cloud-ai-plugin": {
-      "primary": "performance"
-    },
-    "memory-system-cloud-ai-plugin": {
-      "primary": "performance"
-    },
-    "sub-agents-cloud-ai-plugin": {
-      "primary": "performance"
-    },
     "headroom": {
       "primary": "performance"
     },
