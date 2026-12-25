@@ -24,12 +24,6 @@ for r in "${repos[@]}"; do
               "cloud-marketplace/c3-infra/hooks:.claude/hooks/c3:hooks.json" \
               "agents:_dotfiles/apps/src/claude/agents:-" "cloud-marketplace/c3-infra/skills/c3-infra:_dotfiles/apps/src/claude/skills/c3-infra:-" \
               "cloud-marketplace/c3-infra/hooks:_dotfiles/apps/src/claude/hooks/c3:hooks.json" \
-              "cloud-marketplace/c3-infra/profiles/agent/skills/c3-worker:.claude/skills/c3-worker:-" "cloud-marketplace/c3-infra/profiles/agent/skills/c3-worker:_dotfiles/apps/src/claude/skills/c3-worker:-" \
-              "cloud-marketplace/c3-infra/profiles/orchestration/skills/c3-orchestrate:.claude/skills/c3-orchestrate:-" "cloud-marketplace/c3-infra/profiles/orchestration/skills/c3-orchestrate:_dotfiles/apps/src/claude/skills/c3-orchestrate:-" \
-              "cloud-marketplace/c3-infra/packs/c3-android/skills/c3-android:.claude/skills/c3-android:-" "cloud-marketplace/c3-infra/packs/c3-android/skills/c3-android:_dotfiles/apps/src/claude/skills/c3-android:-" \
-              "cloud-marketplace/c3-infra/packs/c3-fleet/skills/c3-fleet:.claude/skills/c3-fleet:-" "cloud-marketplace/c3-infra/packs/c3-fleet/skills/c3-fleet:_dotfiles/apps/src/claude/skills/c3-fleet:-" \
-              "cloud-marketplace/c3-infra/packs/c3-containers/skills/c3-containers:.claude/skills/c3-containers:-" "cloud-marketplace/c3-infra/packs/c3-containers/skills/c3-containers:_dotfiles/apps/src/claude/skills/c3-containers:-" \
-              "cloud-marketplace/c3-infra/packs/c3-mail/skills/c3-mail:.claude/skills/c3-mail:-" "cloud-marketplace/c3-infra/packs/c3-mail/skills/c3-mail:_dotfiles/apps/src/claude/skills/c3-mail:-" \
               "agents-memory:.claude/agents-memory:-" "agents-memory:_dotfiles/apps/src/claude/agents-memory:-"; do
     IFS=: read -r a b x <<<"$pair"
     same_tree "$SOT/$a" "$r/$b" "$x" || bad "$r" "$b differs from SoT $a"

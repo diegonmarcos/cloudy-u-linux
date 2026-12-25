@@ -185,6 +185,10 @@
     "auto-mode-setup": "off"
   },
   "enabledPlugins": {
+    "hooks-stack-framework-principles-cloud-ai-plugin@cloud-marketplace": true,
+    "compression-cloud-ai-plugin@cloud-marketplace": true,
+    "memory-system-cloud-ai-plugin@cloud-marketplace": true,
+    "sub-agents-cloud-ai-plugin@cloud-marketplace": true,
     "skill-claude-api-plugin@cloud-marketplace": true,
     "ponytail@cloud-marketplace": true,
     "c3-infra@cloud-marketplace": true

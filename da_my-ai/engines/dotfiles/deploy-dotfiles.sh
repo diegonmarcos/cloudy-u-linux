@@ -131,14 +131,14 @@ if [ -d "$DF_SRC/claude" ]; then
         # but do load a repo's .claude/, so the c3-infra plugin's skill and
         # guard hooks are copied there too (settings.project.json wires them).
         # agents-memory (#2098): the memory schema and the am tool the memory hooks run.
-        for _pair in agents:agents mcp-auth-headers.sh:mcp-auth-headers.sh mcp-connect.mjs:mcp-connect.mjs settings.project.json:settings.json cloud-marketplace/c3-infra/skills/c3-infra:skills/c3-infra cloud-marketplace/c3-infra/hooks:hooks/c3 agents-memory:agents-memory cloud-marketplace/c3-infra/profiles/agent/skills/c3-worker:skills/c3-worker cloud-marketplace/c3-infra/profiles/orchestration/skills/c3-orchestrate:skills/c3-orchestrate cloud-marketplace/c3-infra/packs/c3-android/skills/c3-android:skills/c3-android cloud-marketplace/c3-infra/packs/c3-fleet/skills/c3-fleet:skills/c3-fleet cloud-marketplace/c3-infra/packs/c3-containers/skills/c3-containers:skills/c3-containers cloud-marketplace/c3-infra/packs/c3-mail/skills/c3-mail:skills/c3-mail; do
+        for _pair in agents:agents mcp-auth-headers.sh:mcp-auth-headers.sh mcp-connect.mjs:mcp-connect.mjs settings.project.json:settings.json cloud-marketplace/c3-infra/skills/c3-infra:skills/c3-infra cloud-marketplace/c3-infra/hooks:hooks/c3 agents-memory:agents-memory; do
             _from="$CLAUDE_SOT/${_pair%%:*}"
             _to="$DF_SRC/claude/${_pair##*:}"
             if [ -d "$_from" ]; then
                 # Wiped then copied, like claude.nix does for agents/: for a
                 # directory that IS the whole semantics, a merge would leave a
                 # deleted agent behind forever.
-                rm -rf "$_to"; mkdir -p "$(dirname "$_to")"; cp -RL -p "$_from" "$_to"   # -L: the SoT profile layout links into hooks/ and rules/ (#2332)
+                rm -rf "$_to"; mkdir -p "$(dirname "$_to")"; cp -a "$_from" "$_to"
                 # plugin manifest, not a hook script: the repo wires hooks in settings.json
                 rm -f "$_to/hooks.json"
                 log "claude: ${_pair##*:}/ refreshed from the SoT ($(find "$_to" -type f | wc -l | tr -d ' ') files)"

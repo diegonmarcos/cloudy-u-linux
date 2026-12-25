@@ -1,16 +1,6 @@
 {
   "name": "c3-infra",
-  "version": "2.0.0",
-  "description": "The fleet plugin in profiles: Shared base, Orchestration (main session), Agent (subagents and agent containers) and on-demand packs (profiles.json)",
-  "author": {
-    "name": "diegonmarcos"
-  },
-  "skills": [
-    "./profiles/agent/skills/c3-worker",
-    "./profiles/orchestration/skills/c3-orchestrate",
-    "./packs/c3-android/skills/c3-android",
-    "./packs/c3-fleet/skills/c3-fleet",
-    "./packs/c3-containers/skills/c3-containers",
-    "./packs/c3-mail/skills/c3-mail"
-  ]
+  "version": "1.0.0",
+  "description": "Owner rules (skill + rules/*.md), lean agents and PreToolUse guard hooks for the c3 fleet",
+  "author": { "name": "diegonmarcos" }
 }

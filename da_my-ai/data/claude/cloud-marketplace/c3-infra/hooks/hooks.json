@@ -11,9 +11,7 @@
           { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/no-branch-create.sh" },
           { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/no-git-add-all.sh" },
           { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/no-secrets-commit.sh" },
-          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/no-mass-delete.sh" },
-          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/principles/hook-engine.sh guard", "timeout": 5 },
-          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/principles/hook-engine.sh inject PreToolUse", "timeout": 3 }
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/no-mass-delete.sh" }
         ]
       },
       {
@@ -39,8 +37,7 @@
       { "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/backlog-session-start.sh", "timeout": 20 },
                    { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/relay-inbox.sh", "timeout": 5 },
                    { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/memory-session-start.sh", "timeout": 25 },
-                   { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/agent-tracker.sh", "timeout": 5 },
-                   { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/principles/hook-engine.sh inject SessionStart", "timeout": 5 } ] }
+                   { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/agent-tracker.sh", "timeout": 5 } ] }
     ],
     "Stop": [
       { "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/backlog-stop-push.sh", "timeout": 90 },
@@ -48,8 +45,7 @@
                    { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/agent-tracker.sh", "timeout": 5 } ] }
     ],
     "UserPromptSubmit": [
-      { "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/agent-tracker.sh", "timeout": 5 },
-                   { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/principles/hook-engine.sh inject UserPromptSubmit", "timeout": 5 } ] }
+      { "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/agent-tracker.sh", "timeout": 5 } ] }
     ],
     "SubagentStart": [
       { "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/agent-tracker.sh", "timeout": 5 } ] }
@@ -57,12 +53,11 @@
     "SubagentStop": [
       { "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/agent-tracker.sh", "timeout": 5 } ] }
     ],
-    "SessionEnd": [
+    "PostToolUse": [
       { "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/agent-tracker.sh", "timeout": 5 } ] }
     ],
-    "PostToolUse": [
-      { "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/agent-tracker.sh", "timeout": 5 } ] },
-      { "matcher": "Read|Grep|Glob", "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/principles/hook-engine.sh nudge", "timeout": 3 } ] }
+    "SessionEnd": [
+      { "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/agent-tracker.sh", "timeout": 5 } ] }
     ]
   }
 }
