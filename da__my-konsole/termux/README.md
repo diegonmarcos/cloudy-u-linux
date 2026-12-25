@@ -21,8 +21,10 @@ A connection to the engine is a shell, so it refuses to start without a token,
 on any address, and no flag turns that off. Android shares 127.0.0.1 between
 apps, so loopback is not a boundary.
 
-Put the value of the SOPS-declared `MYK_ENGINE_TOKEN` secret in
-`~/.config/my-konsole/engine.token` (mode 600). The boot script points
+Each phone has its own token, SOPS-declared in the vault
+(`MYK_ENGINE_TOKEN_<PHONE>`) and delivered through Cloud Account; Cloud My
+Terminal writes it to `~/.config/my-konsole/engine.token` (mode 600), and its
+Configs "Update terminal engine" runs this installer. The boot script points
 `MYK_ENGINE_TOKEN_FILE` there; `MYK_ENGINE_TOKEN` in the environment also works
 and is removed before any shell is spawned. A client's first frame must be
 `{"op":"auth","token":"…"}`; anything else gets an error frame and is closed.

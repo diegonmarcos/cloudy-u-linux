@@ -26,7 +26,8 @@ if command -v gh >/dev/null 2>&1; then
 else
   command -v curl >/dev/null 2>&1 || die "need curl or gh"
   url="https://github.com/$REPO/releases/download/$RELEASE_TAG/$ASSET_NAME"
-  curl -fL -o "$dest" "$url" || die "download failed: $url"
+  curl -fL -o "$dest.new" "$url" || die "download failed: $url"
+  mv -f "$dest.new" "$dest"
 fi
 chmod +x "$dest"
 log "Installed → $dest"
@@ -91,7 +92,15 @@ else
   log "no sshd — install openssh to let cloud-ide / cloud-watchdog connect"
 fi
 
-[ -s "$HOME/.config/my-konsole/engine.token" ] || \
+# ── restart with the token ──────────────────────────────────────────────────
+# An engine already running is the OLD binary (possibly one that asks for no
+# token), so it is stopped whether or not the new one can start.
+for pid in $(pidof "$BIN_NAME" 2>/dev/null); do kill "$pid" 2>/dev/null && log "stopped the old engine"; done
+if [ -s "$HOME/.config/my-konsole/engine.token" ]; then
+  MYK_ENGINE_TOKEN_FILE="$HOME/.config/my-konsole/engine.token" nohup "$dest" >/dev/null 2>&1 </dev/null &
+  log "engine started with the token"
+else
   log "no token at ~/.config/my-konsole/engine.token — the engine will refuse to start"
+fi
 
 log "Done. See README.md for the Termux:Boot app requirement + wake-lock note."
