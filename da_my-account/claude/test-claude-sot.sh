@@ -760,13 +760,11 @@ else
   echo "skip — no cloud-me-pvt-my-ai checkout with the framework guard beside this repo"
 fi
 
-# ── usage beacon session heartbeat (#2219): behaviour against a fake endpoint, and the wiring ──
-check "ai-usage-post.sh heartbeat tests (fake endpoint) are green" \
-  "$(bash "$SOT/cloud-marketplace/c3-infra/hooks/tests/usage-heartbeat.sh" >/dev/null 2>&1 && echo yes || echo no)" yes
-for hf in settings.project.json cloud-marketplace/c3-infra/hooks/hooks.json; do
-  check "$hf wires ai-usage-post.sh on each session event" \
-    "$(jq -r '[.hooks[("SessionStart","UserPromptSubmit","Stop","SessionEnd")] | [.[].hooks[].command | select(test("ai-usage-post.sh"))] | length] | join(",")' "$SOT/$hf")" "1,1,1,1"
-done
+# ── agent tracker (#2219 session heartbeat, #2330 sessions + subagents): behaviour against a fake endpoint, the wiring, and every carrier ──
+check "agent-tracker.sh tests (every event, throttle, privacy, never fails; fake endpoint) are green" \
+  "$(bash "$SOT/cloud-marketplace/c3-infra/hooks/tests/agent-tracker.sh" >/dev/null 2>&1 && echo yes || echo no)" yes
+check "agent tracker coverage: every carrier declared (plugin, project settings, every mirror repo clone) is wired" \
+  "$(bash "$SOT/cloud-marketplace/c3-infra/hooks/tests/agent-tracker-coverage.sh" "$SOT" 2>&1 | tail -5)" "coverage: ok"
 
 # ── built-in tools nobody uses are denied (tool schemas cost tokens) ─────────
 DENY_TOOLS="Artifact ArtifactComments ArtifactData DesignSync Workflow CronCreate CronDelete CronList ScheduleWakeup EnterPlanMode ExitPlanMode EnterWorktree ExitWorktree TaskCreate TaskGet TaskList TaskUpdate NotebookEdit ReportFindings ShowOnboardingRolePicker SearchSkills SuggestSkills ListSkills SearchPlugins SuggestPluginInstall ListPlugins SearchMcpRegistry SuggestConnectors ListConnectors"
