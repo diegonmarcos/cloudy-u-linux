@@ -61,6 +61,9 @@ jobs:
           extra_nix_config: |
             experimental-features = nix-command flakes
 
+      - name: Toolchain guard + mutants
+        run: ./test-msrv-guard.sh
+
       - name: Compile-verify (build.sh check)
         env:
           CARGO_BUILD_JOBS: "4"

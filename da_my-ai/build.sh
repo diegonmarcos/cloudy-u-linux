@@ -71,7 +71,24 @@ _run_logged() { # <logfile> <cmd...> — tee output, dump tail + exit on failure
   [ "$rc" = 0 ] || { say "FAILED (rc=$rc) — tail:"; tail -100 "$log"; exit "$rc"; }
 }
 
+# msrv_guard <rustc-version> — reads `cargo metadata` JSON on stdin and fails,
+# naming them, if a resolved package needs a newer rustc than the pinned one.
+msrv_guard() {
+  local bad
+  bad="$(jq -r --arg have "$1" '
+    def v: split("-")[0] | split(".") | map(tonumber) | . + [0,0] | .[0:3];
+    .packages[] | select(.rust_version != null and (.rust_version|v) > ($have|v))
+    | "\(.name)@\(.version) requires rustc \(.rust_version)"')" || die "msrv guard: unreadable cargo metadata"
+  [ -z "$bad" ] || die "pinned rustc $1 (flake.lock) is too old for:
+$bad"
+}
+
 cmd_check() {
+  local vv meta; vv="$(nix_dev cli rustc -vV)"; meta="$(mktemp)"
+  nix_dev cli cargo metadata --format-version 1 \
+    --filter-platform "$(sed -n 's/^host: //p' <<<"$vv")" > "$meta"
+  msrv_guard "$(sed -n 's/^release: //p' <<<"$vv")" < "$meta"
+  rm -f "$meta"
   say "check core+cli+dash ($ARCH)…"
   _run_logged /tmp/my-ai-cli.log nix_dev cli cargo check -p my-ai-core -p my-ai-cli -p my-ai-dash
   if gui_enabled; then
@@ -376,6 +393,7 @@ EOF
 
 case "${1:-build}" in
   check)   cmd_check ;;
+  msrv-guard) msrv_guard "$2" ;;
   build)   cmd_build ;;
   stage)   cmd_stage ;;
   dev)     cmd_dev ;;

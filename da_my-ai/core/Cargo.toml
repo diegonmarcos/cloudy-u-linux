@@ -2,6 +2,7 @@
 name = "my-ai-core"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 
 [lib]
 name = "my_ai_core"
