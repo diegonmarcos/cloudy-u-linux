@@ -143,8 +143,9 @@ check "settings.project.json wires each c3 guard hook exactly once (the plugin h
   "$(jq -r '[.hooks.PreToolUse[].hooks[].command | sub(".*/"; "")] | (length == (unique | length)) and length >= 8' "$SOT/settings.project.json"):$(diff <(jq -r '.hooks.PreToolUse[].hooks[].command | sub(".*/"; "")' "$SOT/settings.project.json" | sort) <(jq -r '.hooks.PreToolUse[].hooks[].command | sub(".*/"; "")' "$SOT/cloud-marketplace/c3-infra/hooks/hooks.json" | sort) >/dev/null && echo same || echo differs)" "true:same"
 check "the SoT agents are the six lean/fleet agents" \
   "$(ls "$SOT/agents" | grep -v README | tr '\n' ' ')" "build.md explore.md general-purpose.md infra.md ops.md review.md "
-check "the c3-infra guard (rules, agents pinned, lean agents, hook tests) is green" \
-  "$(bash "$SOT/cloud-marketplace/c3-infra/scripts/guard.sh" >/dev/null 2>&1 && echo yes || echo no)" yes
+# the guard's own FAIL lines go to the log: a red run must name the failing case
+g=yes; o="$(bash "$SOT/cloud-marketplace/c3-infra/scripts/guard.sh" 2>&1)" || { g=no; printf '%s\n' "$o" | grep -E 'FAIL|Error|failed' | tail -n 40; }
+check "the c3-infra guard (rules, agents pinned, lean agents, hook tests) is green" "$g" yes
 
 # ── the repo-scoped mirror agrees with the SoT ───────────────────────────────
 # 0_apps/src/claude/settings.json is committed into every repo under cloud so a
