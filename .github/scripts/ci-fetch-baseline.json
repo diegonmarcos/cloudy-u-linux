@@ -1,0 +1,20 @@
+{
+ "_doc": "MIRRORED slice of cloudy-u-android 1_cicd/src/data/ci-fetch-baseline.json (#2450). Only shrinks; edit the source and sync.",
+ "files": {
+  ".github/actions/ghcr-publish/action.yml": 2,
+  ".github/workflows/leak-scan.yml": 1,
+  ".github/workflows/ship-my-webserver-app.yml": 2,
+  "da_dtk/.archive/z-others/b-scripts/claude-cli/build.sh": 1,
+  "da_my-ai/data/claude/cloud-marketplace/c3-infra/hooks/ai-usage-post.sh": 1,
+  "da_my-ai/data/claude/cloud-marketplace/c3-infra/hooks/memory-session-start.sh": 1,
+  "da_my-ai/data/claude/cloud-marketplace/c3-infra/hooks/relay-inbox.sh": 4,
+  "da_my-ai/data/claude/cloud-marketplace/c3-infra/profiles/orchestration/hooks/memory-session-start.sh": 1,
+  "da_my-ai/data/claude/cloud-marketplace/c3-infra/profiles/orchestration/hooks/relay-inbox.sh": 4,
+  "da_my-ai/data/claude/cloud-marketplace/c3-infra/profiles/shared/hooks/ai-usage-post.sh": 1,
+  "da_my-ai/engines/scripts-assets/scripts/claude-superset/claude-superset-setup.sh": 4,
+  "db_my-browser-qute/src/browser/scripts/dev/update_3rdparty.py": 7,
+  "db_my-browser-qute/src/browser/scripts/dictcli.py": 2,
+  "db_my-browser-qute/src/browser/scripts/hostblock_blame.py": 1,
+  "db_my-browser-rust-chromium/build.sh": 1
+ }
+}
