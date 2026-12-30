@@ -369,7 +369,7 @@
     "PreToolUse"
    ],
    "description": "Standing answer to agent questions",
-   "blocks_or_posts": "denies AskUserQuestion with the standing answer",
+   "blocks_or_posts": "denies AskUserQuestion, pointing to hard rule 4",
    "script": "owner-auto-answer.sh"
   },
   {
