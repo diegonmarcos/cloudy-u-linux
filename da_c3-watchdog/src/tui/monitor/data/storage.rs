@@ -287,37 +287,6 @@ pub(crate) fn units() -> Vec<Unit> {
     out
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    // The one rule this module must never break. rclone.conf holds tokens;
-    // only the section name and the backend type may leave it. This runs the
-    // real parser over a config shaped like the real one, secrets included.
-    #[test]
-    fn rclone_parsing_takes_the_name_and_type_and_nothing_else() {
-        let conf = "[Gdrive_me]\ntype = drive\ntoken = {\"access_token\":\"SECRET\"}\n\
-                    client_secret = hunter2\n\n[box]\ntype = s3\naccess_key_id = AKIAREAL\n";
-        let out = parse_rclone(conf);
-        assert_eq!(
-            out,
-            vec![("Gdrive_me".to_string(), "drive".to_string()), ("box".to_string(), "s3".to_string())]
-        );
-        let joined = format!("{out:?}");
-        for leak in ["SECRET", "hunter2", "AKIAREAL", "access_token", "client_secret"] {
-            assert!(!joined.contains(leak), "{leak} escaped the rclone parser");
-        }
-    }
-
-    // A mountpoint is the only name an rclone mount has — the source field is
-    // an opaque handle like `:sftp{CcfTB}:/`, which names nothing.
-    #[test]
-    fn a_mount_is_named_after_its_mountpoint() {
-        let at = "/home/diego/mounts/fleet/oci-apps";
-        assert_eq!(at.rsplit('/').next(), Some("oci-apps"));
-    }
-}
-
 /// Everything that needs the network, fetched OFF the render thread.
 ///
 /// Two network calls — a gitea API request and `gh repo list` — and either can
@@ -489,5 +458,36 @@ fn fmt_kib(kib: f64) -> String {
         format!("{:.1}M", kib / 1024.0)
     } else {
         format!("{:.2}G", kib / 1_048_576.0)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // The one rule this module must never break. rclone.conf holds tokens;
+    // only the section name and the backend type may leave it. This runs the
+    // real parser over a config shaped like the real one, secrets included.
+    #[test]
+    fn rclone_parsing_takes_the_name_and_type_and_nothing_else() {
+        let conf = "[Gdrive_me]\ntype = drive\ntoken = {\"access_token\":\"SECRET\"}\n\
+                    client_secret = hunter2\n\n[box]\ntype = s3\naccess_key_id = AKIAREAL\n";
+        let out = parse_rclone(conf);
+        assert_eq!(
+            out,
+            vec![("Gdrive_me".to_string(), "drive".to_string()), ("box".to_string(), "s3".to_string())]
+        );
+        let joined = format!("{out:?}");
+        for leak in ["SECRET", "hunter2", "AKIAREAL", "access_token", "client_secret"] {
+            assert!(!joined.contains(leak), "{leak} escaped the rclone parser");
+        }
+    }
+
+    // A mountpoint is the only name an rclone mount has — the source field is
+    // an opaque handle like `:sftp{CcfTB}:/`, which names nothing.
+    #[test]
+    fn a_mount_is_named_after_its_mountpoint() {
+        let at = "/home/diego/mounts/fleet/oci-apps";
+        assert_eq!(at.rsplit('/').next(), Some("oci-apps"));
     }
 }
