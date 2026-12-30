@@ -17,7 +17,10 @@ use std::io::Write;
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
-const APP: &str = "com.diegonmarcos.watchdog";
+/// The app that holds the receiver: Cloud C3 (its AGI > Self Healing > Watchdog page).
+const APP: &str = "com.diegonmarcos.cloudc3";
+/// The broadcast action prefix libs:watchdog declares; it names the protocol, not a package.
+const ACTIONS: &str = "com.diegonmarcos.watchdog";
 const RECEIVER: &str = "com.diegonmarcos.superapp.watchdog.BridgeReceiver";
 const AM: &str = "/system/bin/am";
 const TICK: Duration = Duration::from_secs(5);
@@ -55,7 +58,7 @@ fn am(env: &[(String, String)], action: &str, extras: &[(&str, &str, &str)]) -> 
     let mut cmd = Command::new(AM);
     // `--user 0`: without it `am` targets "the current user" (-2), which an
     // app uid may not do — INTERACT_ACROSS_USERS — and the broadcast is refused.
-    cmd.args(["broadcast", "--user", "0", "-a"]).arg(format!("{APP}.{action}")).arg("-n").arg(format!("{APP}/{RECEIVER}"));
+    cmd.args(["broadcast", "--user", "0", "-a"]).arg(format!("{ACTIONS}.{action}")).arg("-n").arg(format!("{APP}/{RECEIVER}"));
     for (flag, k, v) in extras {
         cmd.arg(flag).arg(k).arg(v);
     }
