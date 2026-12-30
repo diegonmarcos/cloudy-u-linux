@@ -44,4 +44,4 @@ Example for an agent:
 
 ## Tests
 `cargo test --workspace` and `cargo mutants` (CI job `mutants`) for the core; the API side is `infra-api_cloudy-c3-api/src/test-stores.ts` with 15 mutations proving a write cannot skip auth, idempotency, rate limit, consent or the state check.
-CI: `.github/workflows/c3-store.yml`.
+CI: `.github/workflows/c3-store.yml`. Its `ui` job runs `test/tray_ui_test.py`: the built app on a headless runner, tray state, menu, clicks and notifications read over D-Bus.
