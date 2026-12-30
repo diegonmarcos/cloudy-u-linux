@@ -5,21 +5,21 @@
   "x86_64-linux": {
     "c3-watchdog-d": {
       "asset": "c3-watchdog-x86_64",
-      "hash": "sha256-K4IOYwWJmSNimvrAkrzkZtcEPeHBMQXA0gB8JU2xeuU="
+      "hash": "sha256-gnESMMk36PTHgBO5oO9UaXQhIgcvmytNdOdWA5EAjII="
     },
     "c3-watchdog-tui": {
       "asset": "c3-watchdog-tui-x86_64",
-      "hash": "sha256-Ji2Yq8cTLe9sTGgsmPx6PfsMHCoIFO5o2V39WIZoHm4="
+      "hash": "sha256-m38Jykt1d44rmntLHMhBmmMVydohZOGwpwBD5HlpMsQ="
     }
   },
   "aarch64-linux": {
     "c3-watchdog-d": {
       "asset": "c3-watchdog-aarch64",
-      "hash": "sha256-3T8oquHcFKeuBHhC2jCIkQe102fMF0S4R88KO2mUIQY="
+      "hash": "sha256-nJ6lgHUTSXOU4Nh8dtzkMJTmilPK/sCjuTlhZptE+yw="
     },
     "c3-watchdog-tui": {
       "asset": "c3-watchdog-tui-aarch64",
-      "hash": "sha256-VxTzMnlQXmqK0NguX4Z9pfkPBqFQJVOynHzvImHtJys="
+      "hash": "sha256-BOfI7G/XJXoOiD7ISPnP2VPtNLG9uPslyzdnBOq/F6w="
     }
   }
 }
