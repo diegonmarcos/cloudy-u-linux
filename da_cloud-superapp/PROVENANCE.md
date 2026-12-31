@@ -1,0 +1,1 @@
+Moved from diegonmarcos/cloudy-u-desktop `ea_cloud-superapp/` at ee06f71648943bf8856ff75ff0bfaf963b063986 (#2512). Three prebuilt APKs, byte-identical; their history stays in cloudy-u-desktop. There is no source or build job in that folder.
