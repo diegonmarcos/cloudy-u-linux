@@ -1,1 +1,3 @@
 Moved from diegonmarcos/cloudy-u-desktop `z_archive/da_cloud-terminal/` (without `dist/` and the files its .gitignore lists as generated; `src-tauri/build.rs` restored from 5ac45c1bc^, where it was dropped) at ee06f71648943bf8856ff75ff0bfaf963b063986 (#2512). Its build and release job (`ship-cloud-terminal.yml`) moved with it; history stays in cloudy-u-desktop.
+
+ARCHIVED: the owner archived Cloud Terminal on 2026-08-27 (d909d86) and that stands (#2513). Its release job is kept here, disabled, as `ship-cloud-terminal.yml.disabled`. The `cloud-terminal-latest` release and its assets stay published; do not delete them.
