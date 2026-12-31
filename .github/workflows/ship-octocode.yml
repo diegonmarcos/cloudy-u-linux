@@ -1,0 +1,33 @@
+name: ship-octocode
+# #2512: publishes the octocode release declared in da_octocode/build.json. The binary has no source build job; the
+# asset is fetched from where it was first uploaded, checked against the pinned sha256, and released here once.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'da_octocode/build.json'
+      - '.github/workflows/ship-octocode.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: verify the pinned asset and publish it (an existing release is left as is)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          read_cfg() { jq -er ".release.$1" da_octocode/build.json; }
+          tag=$(read_cfg tag); asset=$(read_cfg asset); sha=$(read_cfg sha256); origin=$(read_cfg origin)
+          if gh release view "$tag" >/dev/null 2>&1; then src="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag"; else src="$origin"; fi
+          curl -fsSL --retry 3 --retry-all-errors -o "$asset" "$src/$asset"
+          echo "$sha  $asset" | sha256sum -c -
+          gh release view "$tag" >/dev/null 2>&1 && exit 0
+          gh release create "$tag" "$asset" --target "$GITHUB_SHA" --title "$tag" \
+            --notes "Custom build with --features huggingface for local Jina AI embeddings. NixOS x86_64 only. sha256 $sha"

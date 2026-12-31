@@ -1,0 +1,1 @@
+Moved from diegonmarcos/cloudy-u-desktop `z_archive/da_cloud-terminal/` (without `dist/`) at ee06f71648943bf8856ff75ff0bfaf963b063986 (#2512). Its build and release job (`ship-cloud-terminal.yml`) moved with it; history stays in cloudy-u-desktop.

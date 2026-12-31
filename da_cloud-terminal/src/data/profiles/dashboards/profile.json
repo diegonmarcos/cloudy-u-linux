@@ -1,0 +1,35 @@
+{
+  "name":         "dashboards",
+  "order":        1,
+  "display_name": "Dashboards",
+  "logo":         "📦",
+  "tray_tooltip": "Dashboards — stack · perf · logs · cloud · sync · agi · devctl",
+  "theme": {
+    "accent":  "#7b7fff",
+    "accent2": "#a78bfa",
+    "bg":      "#0e0f1a"
+  },
+  "default_tabs": [
+    { "type": "stack",    "title": "stack", "active": true },
+    { "type": "monitor",  "title": "sys-performance" },
+    { "type": "journal",  "title": "journal-logs" },
+    { "type": "cloud",    "title": "cloud-control" },
+    { "type": "datasync", "title": "data-sync" },
+    { "type": "agi",      "title": "agi" },
+    { "type": "devctl",   "title": "devctl" }
+  ],
+  "sections": [
+    {
+      "title": "Dashboards",
+      "items": [
+        { "label": "📦  Stack",              "type": "stack",    "arg": "" },
+        { "label": "📊  System Performance", "type": "monitor",  "arg": "" },
+        { "label": "📜  Journal Logs",       "type": "journal",  "arg": "" },
+        { "label": "☁️  Cloud Control",       "type": "cloud",    "arg": "" },
+        { "label": "🔄  Data Sync Center",   "type": "datasync", "arg": "" },
+        { "label": "🤖  AGI · Claude Usage", "type": "agi",      "arg": "" },
+        { "label": "🛠  Dev Control",        "type": "devctl",   "arg": "" }
+      ]
+    }
+  ]
+}
