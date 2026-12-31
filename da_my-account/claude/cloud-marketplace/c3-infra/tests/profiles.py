@@ -146,7 +146,7 @@ def check_profile(root):
     guard = '"%s/principles/hook-engine.sh" guard' % hooks
     if run(guard, '{"agent_id":"a1","tool_name":"Bash","tool_input":{"command":"docker volume rm x"}}').returncode != 2:
         errors.append("the Shared guard does not run in the Agent profile")
-    gated = ["backlog-session-start", "backlog-stop-push", "memory-session-start", "memory-stop-push", "relay-inbox", "owner-auto-answer"]
+    gated = ["backlog-session-start", "backlog-stop-push", "memory-session-start", "memory-stop-push", "relay-inbox", "owner-auto-answer", "owner-question-guard"]
     for n in gated:
         with open(os.path.join(hooks, n + ".sh"), encoding="utf-8") as f:
             if "c3_orchestration_only" not in f.read():

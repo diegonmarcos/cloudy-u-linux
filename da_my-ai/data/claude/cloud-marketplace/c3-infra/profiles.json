@@ -373,6 +373,19 @@
    "script": "owner-auto-answer.sh"
   },
   {
+   "id": "owner-question-guard",
+   "kind": "hook",
+   "profile": "orchestration",
+   "path": "profiles/orchestration/hooks/owner-question-guard.sh",
+   "category": "relay",
+   "events": [
+    "Stop"
+   ],
+   "description": "Catches owner questions written in the reply",
+   "blocks_or_posts": "blocks the Stop when the reply asks the owner a question, pointing to hard rule 4 and Fable",
+   "script": "owner-question-guard.sh"
+  },
+  {
    "id": "jev-gate",
    "kind": "hook",
    "profile": "shared",
