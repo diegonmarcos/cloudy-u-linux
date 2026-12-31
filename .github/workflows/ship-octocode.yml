@@ -24,9 +24,10 @@ jobs:
         run: |
           set -eu
           read_cfg() { jq -er ".release.$1" da_octocode/build.json; }
-          tag=$(read_cfg tag); asset=$(read_cfg asset); sha=$(read_cfg sha256); origin=$(read_cfg origin)
-          if gh release view "$tag" >/dev/null 2>&1; then src="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag"; else src="$origin"; fi
-          curl -fsSL --retry 3 --retry-all-errors -o "$asset" "$src/$asset"
+          tag=$(read_cfg tag); asset=$(read_cfg asset); sha=$(read_cfg sha256); origin=$(read_cfg origin_repo)
+          from=$origin
+          if gh release view "$tag" >/dev/null 2>&1; then from=$GITHUB_REPOSITORY; fi
+          gh release download "$tag" --repo "$from" --pattern "$asset"
           echo "$sha  $asset" | sha256sum -c -
           gh release view "$tag" >/dev/null 2>&1 && exit 0
           gh release create "$tag" "$asset" --target "$GITHUB_SHA" --title "$tag" \

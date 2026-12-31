@@ -5,6 +5,6 @@
     "tag": "octocode-0.12.2-hf",
     "asset": "octocode-0.12.2-huggingface-x86_64-linux-nixos.tar.gz",
     "sha256": "7dd8fb6988e4a98af4ff835992387e53df3aa4105c56fe73fc4ab79663362b47",
-    "origin": "https://github.com/diegonmarcos/cloudy-u-desktop/releases/download/octocode-0.12.2-hf"
+    "origin_repo": "diegonmarcos/cloudy-u-desktop"
   }
 }
