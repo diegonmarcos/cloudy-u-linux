@@ -17,7 +17,7 @@ cloudy_db_LFS
 cloudy-a-docs
 cloud-me-pvt-tasks
 cloudy-u-containers_cgc
-cloudy-u-desktop
+cloud-me-pub-stack cloudy-u-desktop
 cloudy-u-linux cloud-u-linux
 cloudy-u-containers
 cloudy-t-infra
