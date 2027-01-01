@@ -58,13 +58,15 @@ CONNECT_START="/pub/profile/connect/start"
 CONNECT_FETCH="/pub/profile/connect/fetch"
 PROFILE_SYNC_URL="${LINUX_ACCOUNT_SYNC_URL:-$API_BASE/c3-infra-api/fleet/profile}"
 VAULT_REPO="diegonmarcos/cloud-me-pvt-vault"
-BUNDLE_IN_VAULT="Shared/configs/profile-secrets.json"
+# #2517 the vault's Shared/ is becoming Secrets/: use whichever this checkout has.
+VSEC=Shared; [ -d "${GIT_BASE:-$HOME/cloud-shared-store/git}/cloud-me-pvt-vault/Secrets" ] && VSEC=Secrets
+BUNDLE_IN_VAULT="$VSEC/configs/profile-secrets.json"
 
 # Where the vault keeps each device's WireGuard material (c0-wireguard/README):
 # <dir>/privatekey + <dir>-public/<profile>. electronics.fleet ids → dirs.
-WG_ROOT="Shared/Providers/C_TOOLS-INFRA/c0-wireguard"
+WG_ROOT="$VSEC/Providers/C_TOOLS-INFRA/c0-wireguard"
 wg_dir_of() { case "$1" in galaxy) echo termux ;; surface) echo surface ;; samsung-a37) echo samsung-a37 ;; *) echo "$1" ;; esac; }
-VAULT_GH_TOKEN="Shared/Providers/B_SERVICES-CLOUD/b0-github/api-key_opaque/token"
+VAULT_GH_TOKEN="$VSEC/Providers/B_SERVICES-CLOUD/b0-github/api-key_opaque/token"
 # <dev>-public/<file> → $HOME path + mode, as bb_flakes_termux's wireguard.nix laid them out:
 # config* are profiles (.conf), privatekey/publickey are the device's keypair, anything else is not ours.
 wg_target() {  # dev file → "path\tmode" or nothing
@@ -74,7 +76,7 @@ wg_target() {  # dev file → "path\tmode" or nothing
         publickey)  printf '.config/wireguard/publickey\t644\n' ;;
     esac
 }
-VAULT_SSH_KEY="Shared/Providers/C_TOOLS-INFRA/c2-system/ssh/id_rsa"
+VAULT_SSH_KEY="$VSEC/Providers/C_TOOLS-INFRA/c2-system/ssh/id_rsa"
 # The vault path may hold a stub rather than the key (65 bytes on the phone's
 # checkout, 2026-10-05); only a file that is a key is declared from the vault,
 # otherwise the bundle's copy is written, as on a box with no checkout.
@@ -96,9 +98,9 @@ tokens_file() { local f; f="$(cfg_dir)/tokens.json"; [ -f "$f" ] && echo "$f"; }
 # "provider\tid\tvault\tas\tkind\tmode\tpending\treason", {device} filled from the device pick
 tok_entries() {
     local f; f="$(tokens_file)" || return 0
-    jq -r --arg dev "$(wg_dir_of "$(DEV)")" '.providers | to_entries[] | .key as $p | .value | to_entries[]
+    jq -r --arg dev "$(wg_dir_of "$(DEV)")" --arg sec "$VSEC/" '.providers | to_entries[] | .key as $p | .value | to_entries[]
         | select(.key | startswith("_") | not) | select(.value | type == "object")
-        | [$p, .key, (.value.vault | gsub("\\{device\\}"; $dev)), .value.as, (.value.kind // "value"), (.value.mode // "600"),
+        | [$p, .key, (.value.vault | gsub("\\{device\\}"; $dev) | sub("^(Shared|Secrets)/"; $sec)), .value.as, (.value.kind // "value"), (.value.mode // "600"),
            (if .value.pending == true then "1" else "0" end), (.value.reason // "")] | @tsv' "$f"
 }
 # the vault's one-line "../x" link stubs, as linux-store's follow_stub reads them
@@ -224,9 +226,12 @@ cmd_connect() {
             tok="${GITHUB_TOKEN:-$(gh auth token 2>/dev/null || true)}"
             [ -n "$tok" ] || die "no GitHub token: gh auth login, or GITHUB_TOKEN"
             out="$CFG/bundle.json"
-            curl -fsSL -H "Authorization: Bearer $tok" -H "Accept: application/vnd.github.raw" \
-                "https://api.github.com/repos/$VAULT_REPO/contents/$BUNDLE_IN_VAULT?ref=main" -o "$out" \
-                || die "GitHub fetch of $VAULT_REPO/$BUNDLE_IN_VAULT failed"
+            for v in Secrets Shared; do
+                curl -fsSL -H "Authorization: Bearer $tok" -H "Accept: application/vnd.github.raw" \
+                    "https://api.github.com/repos/$VAULT_REPO/contents/$v/configs/profile-secrets.json?ref=main" -o "$out" && break
+                v=""
+            done
+            [ -n "$v" ] || die "GitHub fetch of $VAULT_REPO/$BUNDLE_IN_VAULT failed"
             chmod 600 "$out"; adopt_bundle "$out" "github ($VAULT_REPO)" ;;
         --bearer)
             tok="${2:-${AUTHELIA_BEARER:-}}"; [ -n "$tok" ] || die "connect --bearer <authelia token>"
