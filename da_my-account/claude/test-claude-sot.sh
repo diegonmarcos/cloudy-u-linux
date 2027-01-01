@@ -693,6 +693,8 @@ if [ -f "$SOT/engine/test-deploy-all-stale.sh" ]; then
     "$(bash "$SOT/engine/test-deploy-all-stale.sh" >/dev/null 2>&1 && echo yes || echo no)" yes
   check "deploy-all locks every target before its first write" \
     "$(bash "$SOT/engine/test-deploy-all-lock.sh" >/dev/null 2>&1 && echo yes || echo no)" yes
+  check "mcp-auth-headers reads the vault token under Secrets/ and Shared/ (#2517)" \
+    "$(sh "$SOT/engine/test-vault-secrets-path.sh" >/dev/null 2>&1 && echo yes || echo no)" yes
 fi
 
 # ── #2110 router only: agents and repos load ONLY the fleet MCP router ───────
