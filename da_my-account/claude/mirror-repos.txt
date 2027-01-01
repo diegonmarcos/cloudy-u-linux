@@ -39,6 +39,7 @@ cloud-me-pvt-configs
 cloud-me-pvt-data
 cloud-me-pvt-notes
 cloud-me-pvt-vault
+cloud-me_buro
 CG-___
 CG-galaxy
 CG-galaxy-gaia
