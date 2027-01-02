@@ -150,7 +150,7 @@ def build_items(manifest, version):
         if kind == "rule":
             items += [dict(r, **common) for r in rule_rows(it, path)]
             continue
-        row = {"id": it["id"], "kind": kind, "profile": it["profile"], "name": it["id"], "source": rel(path),
+        row = {"id": it["id"], "kind": kind, "profile": it["profile"], "name": it.get("name", it["id"]), "source": rel(path),
                "plugin": it.get("plugin", "c3-infra"), "description": it.get("description", "")}
         if it.get("pack"):
             row["pack"] = it["pack"]

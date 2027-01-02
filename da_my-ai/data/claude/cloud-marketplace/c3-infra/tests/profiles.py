@@ -197,6 +197,10 @@ def check_catalog(root):
         for n in ("c3-infra", "c3-worker", "c3-orchestrate", "ponytail", "claude-api"):
             if len(skills.get(n, "")) < 100:
                 errors.append("skill %s has no full description: %r" % (n, skills.get(n)))
+        tools = {i["name"]: i for i in d["items"] if i["kind"] == "tool"}
+        for n in ("C3 MCP Router", "Profiles"):
+            if n not in tools or not all(tools[n].get(k) for k in ("description", "source", "profile")):
+                errors.append("tool %s is not declared in the catalog" % n)
         if subprocess.run(gen + ["--check"], capture_output=True).returncode != 0:
             errors.append("--check is not clean after generating")
         d["items"].pop()
@@ -249,7 +253,9 @@ MUTANTS = {
                     edit(hook("orchestration", "memory-stop-push.sh"), "c3_orchestration_only", "true")],
     check_catalog: [edit("gen-agi-context.py", 'if h.get("agent_key") in dispatched', "if False"),
                     edit("gen-agi-context.py", 'if service in decl["not_agents"] or', 'if service not in decl["harness"] or'),
-                    edit("gen-agi-context.py", 'out[key] = val\n', 'out[key] = val[:80]\n')],
+                    edit("gen-agi-context.py", 'out[key] = val\n', 'out[key] = val[:80]\n'),
+                    edit("gen-agi-context.py", 'it.get("name", it["id"])', 'it["id"]'),
+                    edit(P + "profiles.json", '"kind": "tool"', '"kind": "mcp"')],
 }
 
 

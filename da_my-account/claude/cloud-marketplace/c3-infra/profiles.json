@@ -652,6 +652,22 @@
    "profile": "shared",
    "path": "../../mcp-policy.json",
    "description": "Fleet MCP router: the one server every agent loads (search_tools, describe_tool, call_tool)"
+  },
+  {
+   "id": "tool-c3-mcp-router",
+   "kind": "tool",
+   "profile": "shared",
+   "path": "../../mcp-policy.json",
+   "name": "C3 MCP Router",
+   "description": "The fleet MCP router cloudy-all-mcp: the single MCP endpoint agents connect to (search_tools, describe_tool, call_tool, list_servers); every fleet server is reached through it"
+  },
+  {
+   "id": "tool-profiles",
+   "kind": "tool",
+   "profile": "orchestration",
+   "path": "profiles.json",
+   "name": "Profiles",
+   "description": "Agent profiles of the c3-infra plugin: the orchestrator and the lean agent types (explore, build, review, general-purpose, ops, infra); each loads only the Shared, Orchestration, Agent or Packs items meant for it"
   }
  ],
  "fleet_agents": {
