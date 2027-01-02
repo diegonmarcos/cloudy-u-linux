@@ -9,8 +9,9 @@ for f in $S/rules/*.md; do grep -E '^- ' $f | grep -vq 'Why:' && bad "$(basename
 grep -E '^[0-9]+\. ' $S/SKILL.md | grep -v 'Why:' | grep -q . && bad "SKILL.md hard rule without Why"
 for j in ../.claude-plugin/marketplace.json $M/.claude-plugin/plugin.json $M/hooks/hooks.json $M/profiles.json $M/parity.json; do node -e 'JSON.parse(require("fs").readFileSync(process.argv[1]))' $j 2>/dev/null || bad "invalid JSON $j"; done
 for a in $(ls $A/*.md | grep -v README); do grep -q '^model: sonnet' $a && grep -q '^tools:' $a || bad "$a: needs model: sonnet and tools:"; done
-# #2110: every agent (lean ones included) may list exactly one MCP server, the fleet router; nothing else.
-for a in $(ls $A/*.md | grep -v README); do x=$(grep '^tools:' $a | grep -o 'mcp__[A-Za-z0-9_-]*' | grep -vx 'mcp__cloudy-all-mcp'); [ -z "$x" ] || bad "$(basename $a) lists a non-router MCP tool: $x"; done
+# #2110: every agent (lean ones included) may list exactly one MCP server, the fleet router; nothing else. tools-first: the
+# router under its repo .mcp.json name and under this plugin's namespaced name (the plugin ships it in plugin.json mcpServers).
+for a in $(ls $A/*.md | grep -v README); do x=$(grep '^tools:' $a | grep -o 'mcp__[A-Za-z0-9_-]*' | grep -vx -e 'mcp__cloudy-all-mcp' -e 'mcp__plugin_c3-infra_cloudy-all-mcp'); [ -z "$x" ] || bad "$(basename $a) lists a non-router MCP tool: $x"; done
 for a in build general-purpose explore review; do grep -q 'search_tools' $A/$a.md || bad "lean agent $a lacks the router search line"; done
 for h in $(grep -o 'hooks/[a-z/-]*\.sh' $M/hooks/hooks.json | sort -u); do [ -x $M/$h ] || bad "hook $h missing or not executable"; done
 bash $M/hooks/tests/run.sh || bad "hook tests"

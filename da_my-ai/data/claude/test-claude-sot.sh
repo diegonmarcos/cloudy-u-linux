@@ -710,7 +710,9 @@ router_problems() {
   jq -e --arg r "$r" '.deniedMcpServers | map(.serverName) | index($r) | not' "$set" >/dev/null || echo "settings: the router $r is denied"
   for a in "$ag"/*.md; do
     case "$a" in */README.md) continue;; esac
-    x=$(grep '^tools:' "$a" | grep -o 'mcp__[A-Za-z0-9_-]*' | grep -vx "mcp__$r")
+    # the router under its repo .mcp.json name or the c3-infra plugin's namespaced name (tools-first), nothing else
+    x=$(grep '^tools:' "$a" | grep -o 'mcp__[A-Za-z0-9_-]*' | grep -vx -e "mcp__$r" -e "mcp__plugin_c3-infra_$r")
+    grep -q "^tools:.*mcp__plugin_c3-infra_$r" "$a" || echo "agent $(basename "$a"): does not load the plugin's router"
     [ -z "$x" ] || echo "agent $(basename "$a"): non-router MCP $x"
     grep -q "^tools:.*mcp__$r" "$a" || echo "agent $(basename "$a"): does not load the router"
     grep -q 'search_tools' "$a" || echo "agent $(basename "$a"): lacks the router search line"
@@ -737,8 +739,46 @@ rmut "a backend added to a repo .mcp.json" 'jq ".mcpServers[\"cloud-infra-mcp\"]
 rmut "a backend dropped from deniedMcpServers" 'jq ".deniedMcpServers |= map(select(.serverName != \"cloudy-c3-mcp\"))" settings.project.json > t && mv t settings.project.json'
 rmut "a lean agent loads a backend MCP" 'sed -i "s/^tools: \(.*\)$/tools: \1, mcp__cloud-infra-mcp/" agents/explore.md'
 rmut "a lean agent loses the search line" 'sed -i "/search_tools/d" agents/build.md'
+rmut "a lean agent loses the plugin's router" 'sed -i "s/, mcp__plugin_c3-infra_cloudy-all-mcp//" agents/ops.md'
 rmut "router.only switched off" 'jq ".router.only=false" mcp-policy.json > t && mv t mcp-policy.json'
 rm -rf "$RW"
+
+# tools-first: the c3-infra plugin loads the router as its ONLY MCP server (same entry as mcp-policy.json .router, the
+# headers helper shipped inside the plugin), every lean agent, every skill it names, and the router-first rule.
+plugin_problems() { # <plugin dir> <mcp-policy.json>
+  local pd="$1" pol="$2" pj="$1/.claude-plugin/plugin.json" r
+  r=$(jq -r '.router.server' "$pol")
+  [ "$(jq -c '.mcpServers|keys' "$pj")" = "[\"$r\"]" ] || echo "plugin: mcpServers is not the router only: $(jq -c '.mcpServers|keys' "$pj")"
+  [ "$(jq -c --arg r "$r" '.mcpServers[$r]|del(.headersHelper)' "$pj")" = "$(jq -c '.router.entry|del(.headersHelper)' "$pol")" ] || echo "plugin: the router entry differs from mcp-policy.json .router.entry"
+  [ "$(jq -r --arg r "$r" '.mcpServers[$r].headersHelper' "$pj")" = 'sh "${CLAUDE_PLUGIN_ROOT}/scripts/mcp-auth-headers.sh"' ] || echo "plugin: the router headersHelper is not the plugin's scripts/mcp-auth-headers.sh"
+  [ -f "$pd/scripts/mcp-auth-headers.sh" ] || echo "plugin: scripts/mcp-auth-headers.sh is missing"
+  want=$(cd "$pd/profiles/orchestration/agents" && ls *.md | grep -vx README.md | sed 's#^#./profiles/orchestration/agents/#' | sort | tr '\n' ' ')
+  [ "$(jq -r '.agents[]?' "$pj" | sort | tr '\n' ' ')" = "$want" ] || echo "plugin: agents list differs from profiles/orchestration/agents"
+  for k in $(jq -r '.skills[]?, .agents[]?' "$pj"); do [ -e "$pd/$k" ] || echo "plugin: $k does not exist"; done
+  [ -f "$pd/skills/c3-infra/rules/tools-first.md" ] || echo "plugin: rules/tools-first.md is missing"
+  grep -q 'rules/tools-first.md' "$pd/skills/c3-infra/SKILL.md" || echo "plugin: SKILL.md does not name rules/tools-first.md"
+  grep -q '^0\. \*\*Tools first' "$pd/skills/c3-infra/SKILL.md" || echo "plugin: SKILL.md lacks hard rule 0 (Tools first)"
+  jq -e '.rules[] | select(.id=="inject-router-first-userpromptsubmit")' "$pd/hooks/principles/hooks-rules.json" >/dev/null || echo "plugin: the router-first UserPromptSubmit reminder is not wired"
+}
+PD="$SOT/cloud-marketplace/c3-infra"
+real=$(plugin_problems "$PD" "$SOT/mcp-policy.json")
+check "tools first: the plugin loads the router only, the lean agents, its skills and the router-first rule" "$(printf '%s' "$real" | grep -c .)" 0
+[ -n "$real" ] && printf '%s\n' "$real" | head -20 | sed 's/^/     /'
+PW=$(mktemp -d); cp -rL "$PD" "$PW/p"; cp "$SOT/mcp-policy.json" "$PW/"
+pmut() { # <label> <setup command run in the copy>
+  rm -rf "$PW/m"; cp -r "$PW/p" "$PW/m"; cp "$PW/mcp-policy.json" "$PW/m.policy.json"
+  ( cd "$PW/m" && eval "$2" )
+  check "plugin mutant '$1' is caught" \
+    "$(plugin_problems "$PW/m" "$PW/m.policy.json" | grep -c . | awk '{print ($1>0)?"caught":"missed"}')" caught
+}
+pmut "a backend added to the plugin" 'jq ".mcpServers[\"cloud-infra-mcp\"]={type:\"http\",url:\"y\"}" .claude-plugin/plugin.json > t && mv t .claude-plugin/plugin.json'
+pmut "the plugin router drifts from mcp-policy.json" 'jq ".mcpServers[\"cloudy-all-mcp\"].url=\"https://x/mcp\"" .claude-plugin/plugin.json > t && mv t .claude-plugin/plugin.json'
+pmut "an agent dropped from the plugin" 'jq ".agents |= .[1:]" .claude-plugin/plugin.json > t && mv t .claude-plugin/plugin.json'
+pmut "the headers helper left out of the plugin" 'rm scripts/mcp-auth-headers.sh'
+pmut "the tools-first rule removed" 'rm skills/c3-infra/rules/tools-first.md'
+pmut "hard rule 0 removed" 'sed -i "/^0\. \*\*Tools first/d" skills/c3-infra/SKILL.md'
+pmut "the router-first reminder unwired" 'jq ".rules |= map(select(.id != \"inject-router-first-userpromptsubmit\"))" hooks/principles/hooks-rules.json > t && mv t hooks/principles/hooks-rules.json'
+rm -rf "$PW"
 
 # ── Agents Memory framework (#2098): the schema, the am tool, its hooks, its byte copies ──
 AMD="$SOT/agents-memory"

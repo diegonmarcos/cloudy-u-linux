@@ -400,6 +400,12 @@
    "script": "exec jev-gate claude"
   },
   {
+   "id": "rules-tools-first",
+   "kind": "rule",
+   "profile": "shared",
+   "path": "profiles/shared/rules/tools-first.md"
+  },
+  {
    "id": "rules-security",
    "kind": "rule",
    "profile": "shared",
