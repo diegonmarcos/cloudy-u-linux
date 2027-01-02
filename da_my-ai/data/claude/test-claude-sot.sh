@@ -778,6 +778,14 @@ pmut "the headers helper left out of the plugin" 'rm scripts/mcp-auth-headers.sh
 pmut "the tools-first rule removed" 'rm skills/c3-infra/rules/tools-first.md'
 pmut "hard rule 0 removed" 'sed -i "/^0\. \*\*Tools first/d" skills/c3-infra/SKILL.md'
 pmut "the router-first reminder unwired" 'jq ".rules |= map(select(.id != \"inject-router-first-userpromptsubmit\"))" hooks/principles/hooks-rules.json > t && mv t hooks/principles/hooks-rules.json'
+# the plugin's router (mcp__plugin_c3-infra_cloudy-all-mcp) is allowed next to the repo router in both settings files, so a
+# local session with the plugin installed is never prompted for it (#2545)
+perm_problems() { for f in "$@"; do for n in mcp__cloudy-all-mcp mcp__plugin_c3-infra_cloudy-all-mcp; do
+  jq -e --arg n "$n" '.permissions.allow | index($n)' "$f" >/dev/null || echo "$(basename "$f"): $n is not allowed"; done; done; }
+check "the router is allowed under both names in settings.project.json and settings.base.json" "$(perm_problems "$SOT/settings.project.json" "$SOT/settings.base.json" | grep -c .)" 0
+PM=$(mktemp -d); jq '.permissions.allow |= map(select(. != "mcp__plugin_c3-infra_cloudy-all-mcp"))' "$SOT/settings.project.json" > "$PM/s.json"
+check "permission mutant 'the plugin router dropped from the allow list' is caught" "$(perm_problems "$PM/s.json" | grep -c . | awk '{print ($1>0)?"caught":"missed"}')" caught
+rm -rf "$PM"
 rm -rf "$PW"
 
 # ── Agents Memory framework (#2098): the schema, the am tool, its hooks, its byte copies ──

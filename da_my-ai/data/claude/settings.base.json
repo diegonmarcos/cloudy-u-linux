@@ -70,7 +70,8 @@
       "mcp__cloud-me-cgc-pvt-mcp__cgc_octocode_search",
       "mcp__cloudy-c3-mcp",
       "mcp__cloud-infra-mcp",
-      "mcp__cloudy-all-mcp"
+      "mcp__cloudy-all-mcp",
+      "mcp__plugin_c3-infra_cloudy-all-mcp"
     ]
   },
   "_extraKnownMarketplaces_comment": "Registers the cloud-marketplace plugin dir. 2026-08-12: this existed ONLY in the runtime ~/.claude/settings.json and was declared nowhere, so every switch wiped it — home.activation.claudeSettings rebuilds the file from source and preserves exactly one runtime key (effortLevel). The value is fully derivable (@HOME@/.claude/cloud-marketplace, deployed by this same module), so it belongs in the declaration rather than depending on Claude Code re-registering it after each rebuild.",
